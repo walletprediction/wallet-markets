@@ -1,7 +1,7 @@
 {
   "name": "Wallet Prediction Market",
-  "short": "WPM",
-  "ticker": "token",
+  "short": "wpd",
+  "ticker": "wpd",
   "domain": "walletpredictionmarket.com",
   "tagline": "you think wallets run this market? bet on them.",
   "payLine": "If you call the next buy right, you get paid."

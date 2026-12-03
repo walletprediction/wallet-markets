@@ -27,7 +27,7 @@ export type FeedSnapshot = {
 /* null means the coin passes at this buy time. A string is the reason it does not. */
 export function feedBuyEligible(s: FeedSnapshot, buyAt: number, solUsd: number | null, rules = config.feed): string | null {
   const ticker = s.symbol.replace(/^\$/, "").trim().toUpperCase();
-  if (ticker === "WPM" || (config.wpmMint && s.mint === config.wpmMint)) return "wpm";
+  if (ticker === "WPM" || ticker === "WPD" || (config.wpmMint && s.mint === config.wpmMint)) return ticker === "WPD" ? "wpd" : "wpm";
   if (!s.symbol || !Number.isFinite(s.graduatedAt)) return "meta";
   if (!Number.isFinite(buyAt) || buyAt < s.graduatedAt) return "pregrad";
   if (buyAt - s.graduatedAt > rules.maxKeepAgeMin * 60_000) return "age";

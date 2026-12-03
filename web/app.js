@@ -23,8 +23,12 @@
   }
   function usdOf(n) { var p = px(); return p == null ? "" : formatUsd(n * p); }
   function about(n) { var u = usdOf(n); return u ? "about " + u : ""; }
+  function tokenUnit() {
+    var t = String((CFG && CFG.ticker) || "wpd").replace(/^\$/, "");
+    return "$" + t;
+  }
   function money(n, compact) {
-    var a = (compact ? short(n) : fmt(n)) + " tokens";
+    var a = (compact ? short(n) : fmt(n)) + " " + tokenUnit();
     var u = about(n);
     return u ? a + " (" + u + ")" : a;
   }
@@ -60,7 +64,7 @@
   function left(t) { var m = Math.max(0, Math.round((t - Date.now()) / 60000)); if (m < 60) return m + " min left"; var h = Math.floor(m / 60); return h + "h " + (m % 60) + "m left"; }
   function sym(s) { return "$" + esc(s); }
   function av(k, cls) { return '<img class="av ' + (cls || "") + '" src="/' + esc(k.pfp) + '" alt="' + esc(k.name) + '" loading="lazy">'; }
-  function notWpm(m) { return String(m.symbol || "").replace(/^\$/, "").toUpperCase() !== "WPM"; }
+  function notWpm(m) { var t = String(m.symbol || "").replace(/^\$/, "").toUpperCase(); return t !== "WPM" && t !== "WPD"; }
   function toast(msg) {
     var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
@@ -596,7 +600,7 @@
       '<p><b>Only graduated coins.</b> ' + sym(d.symbol) + ' graduated ' + ago(d.graduatedAt) + (d.launchpad ? ' on ' + esc(d.launchpad) : "") + '. Mint <a href="https://solscan.io/token/' + esc(d.mint) + '" target="_blank" rel="noopener">' + trunc(d.mint) + '</a>.</p>' +
       '<p><b>Any real buy from these wallets settles the round.</b> The wallet must have paid at least ' + CFG.minBuySol + ' SOL or ' + CFG.minBuyStable + ' USDC or USDT for ' + sym(d.symbol) + '. The earliest buy after the round opened wins, and a new round opens right away without the wallets that already bought. Two wallets buying in the same slot both win and split the pool.</p>' +
       '<p>Each wallet is that KOL\u2019s main wallet for their lane, shown next to their name. Buys from any other wallet do not count.</p>' +
-      '<p>If you call the next buy right, you get paid. Bets on the other wallets lose their stake. WPM keeps a ' + CFG.feePct + '% fee on winnings. Bets placed in the last ' + CFG.betCutoffSeconds + ' seconds before the buy, or after it, are refunded.</p>' +
+      '<p>If you call the next buy right, you get paid. Bets on the other wallets lose their stake. ' + tokenUnit() + ' keeps a ' + CFG.feePct + '% fee on winnings. Bets placed in the last ' + CFG.betCutoffSeconds + ' seconds before the buy, or after it, are refunded.</p>' +
       '<p>If no listed wallet buys within ' + CFG.marketWindowHours + ' hours of a round opening, that round is refunded and the market closes. It also closes after ' + CFG.maxRounds + ' rounds, or when the coin stops trading.</p>';
     $("acts").innerHTML = d.activity.length ? d.activity.map(function (a) {
       var hue = ["#2B4BD8", "#1F8F78", "#B8572B", "#7A4FD1", "#B08A1F"][a.wallet.charCodeAt(0) % 5];
@@ -698,13 +702,13 @@
       html += '<h1 class="display">' + names + ' bought' + (tie ? " in the same slot" : "") + '.' + (held ? " Your payout is under review." : won ? ' You won ' + money(Math.max(0, net)) : "") + '</h1>';
       html += '<p class="sub">' + names + ' bought ' + sym(d.symbol) + ' ' + dur(r.proof.secondsAfterOpen) + ' after round ' + r.round + ' opened.' + (tie ? " Both win, and their bettors split the pool." : "") + ' ' + (held ? "You called it. Your payout is being checked before it is released." : won ? "You called it, so you got paid." : mine.length ? "Your pick was not the buy that settled this round." : "You had no bet on this round.") + '</p>';
       var shown = won ? paid : mine.length ? staked : r.pool;
-      html += '<div class="won-amt"><div class="k">' + (won ? "Paid to your wallet" : mine.length ? "Stake lost" : "Pool in round " + r.round) + '</div><div class="v' + (won ? "" : " lost") + '">' + fmt(shown) + '<small>tokens</small>' + (about(shown) ? '<div class="usd">' + about(shown) + "</div>" : "") + '</div></div>';
+      html += '<div class="won-amt"><div class="k">' + (won ? "Paid to your wallet" : mine.length ? "Stake lost" : "Pool in round " + r.round) + '</div><div class="v' + (won ? "" : " lost") + '">' + fmt(shown) + '<small>' + tokenUnit() + '</small>' + (about(shown) ? '<div class="usd">' + about(shown) + "</div>" : "") + '</div></div>';
       var pick = mine.length ? mine[mine.length - 1].kol : null;
       html += '<div class="won-list"><div><span class="k">Round</span><b>Round ' + r.round + '</b></div>' + (mine.length ? '<div><span class="k">Your bet</span><b>' + money(staked) + '</b></div><div><span class="k">Your pick</span><span class="won-who">' + av(pick) + '<b>' + esc(pick.name) + '</b></span></div>' : "") +
         '<div><span class="k">Bought</span><span class="won-who">' + ws.map(function (w) { return av(w.kol) + '<b>' + esc(w.kol.name) + '</b>'; }).join("") + '</span></div>' +
         ws.map(function (w) { return '<div><span class="k">' + (tie ? "Proof for " + esc(w.kol.name) : "Proof") + '</span><a href="' + esc(w.solscan) + '" target="_blank" rel="noopener"><b>On Solscan</b></a></div>'; }).join("") + '</div>';
     } else if (r.status === "void") {
-      html += '<div class="won-check lost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></div><h1 class="display">Refunded.</h1><p class="sub">' + esc(r.voidReason || "") + '</p><div class="won-amt"><div class="k">Back in your wallet</div><div class="v lost">' + fmt(paid) + '<small>tokens</small>' + (about(paid) ? '<div class="usd">' + about(paid) + "</div>" : "") + '</div></div>';
+      html += '<div class="won-check lost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></div><h1 class="display">Refunded.</h1><p class="sub">' + esc(r.voidReason || "") + '</p><div class="won-amt"><div class="k">Back in your wallet</div><div class="v lost">' + fmt(paid) + '<small>' + tokenUnit() + '</small>' + (about(paid) ? '<div class="usd">' + about(paid) + "</div>" : "") + '</div></div>';
     } else {
       html += '<h1 class="display">No round has settled yet.</h1><p class="sub">Round ' + d.round.number + ' settles the moment a listed wallet buys ' + sym(d.symbol) + '.</p>';
     }
@@ -757,7 +761,7 @@
     var settledH = $("port-settled-h"), settledBox = $("port-settled"), empty = $("port-empty");
     document.title = "Portfolio | Wallet Prediction Market";
     if (!st.me || !st.me.wallet) {
-      sub.textContent = "Connect your wallet to see your tokens, open bets, and PnL.";
+      sub.textContent = "Connect your wallet to see your $wpd, open bets, and PnL.";
       connect.hidden = false;
       body.hidden = true;
       return;
@@ -769,17 +773,17 @@
       paintMe();
       var open = p.open || [], settled = p.settled || [];
       var any = open.length + settled.length;
-      sub.textContent = any ? "" : "Your tokens and bets will show up here.";
+      sub.textContent = any ? "" : "Your $wpd and bets will show up here.";
       body.hidden = false;
       var rows = "";
-      if (p.balance != null) rows += '<div class="row"><span class="k">Balance</span><span class="v">' + fmt(p.balance) + ' tokens<small>' + usdLine(p.balance) + '</small></span></div>';
+      if (p.balance != null) rows += '<div class="row"><span class="k">Balance</span><span class="v">' + fmt(p.balance) + ' ' + tokenUnit() + '<small>' + usdLine(p.balance) + '</small></span></div>';
       if (open.length) {
         var staked = open.reduce(function (n, b) { return n + b.amount; }, 0);
         rows += '<div class="row"><span class="k">Open bets</span><span class="v">' + money(staked) + '<small>' + open.length + (open.length === 1 ? " bet" : " bets") + '</small></span></div>';
       }
       if (p.pnl != null) {
         var up = p.pnl > 0, down = p.pnl < 0;
-        var signed = (up ? "+" : "") + fmt(p.pnl) + " tokens";
+        var signed = (up ? "+" : "") + fmt(p.pnl) + " " + tokenUnit();
         rows += '<div class="row"><span class="k">PnL</span><span class="v' + (up ? " up" : down ? " down" : "") + '">' + signed + '<small>' + usdLine(Math.abs(p.pnl)) + '</small></span></div>';
       }
       sum.innerHTML = rows;

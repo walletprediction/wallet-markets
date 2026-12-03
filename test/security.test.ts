@@ -63,6 +63,9 @@ test("the site token cannot be opened as a market", () => {
   const db = openDb(":memory:");
   assert.equal(createMarket(db, { mint: MINT, symbol: "WPM", name: "WPM", graduatedAt: Date.now(), source: "t" }), false);
   assert.equal(createMarket(db, { mint: MINT, symbol: "WPM", name: "Wallet Prediction Market", graduatedAt: Date.now(), source: "t" }), false);
+  assert.equal(createMarket(db, { mint: MINT, symbol: "wpd", name: "Wallet Prediction Market", graduatedAt: Date.now(), source: "t" }), false);
+  assert.equal(createMarket(db, { mint: MINT, symbol: "$wpd", name: "Wallet Prediction Market", graduatedAt: Date.now(), source: "t" }), false);
+  assert.equal(createMarket(db, { mint: MINT, symbol: "WPD", name: "Wallet Prediction Market", graduatedAt: Date.now(), source: "t" }), false);
   assert.equal(getMarket(db, MINT), undefined);
   assert.deepEqual(listMarkets(db, {}), []);
 });

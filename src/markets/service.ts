@@ -42,9 +42,10 @@ export type NewMarket = {
   graduatedAt: number; mcapUsd?: number | null; liqUsd?: number | null; source: string; openedAt?: number;
 };
 
-/* tokens is the site token, never a market people can bet on. */
+/* $wpd is the site token, never a market people can bet on. */
 export function isWpmCoin(symbol: string, mint?: string | null): boolean {
-  if (symbol.replace(/^\$/, "").trim().toUpperCase() === "WPM") return true;
+  const ticker = symbol.replace(/^\$/, "").trim().toUpperCase();
+  if (ticker === "WPM" || ticker === "WPD") return true;
   return Boolean(config.wpmMint && mint && mint === config.wpmMint);
 }
 

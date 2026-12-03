@@ -184,6 +184,9 @@ test("feedBuyEligible lets a fresh high-fee coin through and rejects age, low ca
   assert.equal(feedBuyEligible(snap({ feesSol: 0.04, mcapUsd: 1_200_000, liqUsd: 40_000, symbol: "OAI" }), now - 60_000, 100), "fees");
   assert.equal(feedBuyEligible(snap({ priceChange1h: -50 }), now - 60_000, 100), "crash");
   assert.equal(feedBuyEligible(snap({ symbol: "WPM" }), now - 60_000, 100), "wpm");
+  assert.equal(feedBuyEligible(snap({ symbol: "wpd" }), now - 60_000, 100), "wpd");
+  assert.equal(feedBuyEligible(snap({ symbol: "$wpd" }), now - 60_000, 100), "wpd");
+  assert.equal(feedBuyEligible(snap({ symbol: "WPD" }), now - 60_000, 100), "wpd");
 });
 test("recentBuys includes a qualifying listed-wallet buy of a coin we never opened as a market, and does not link it as open", () => {
   const db = dbWithMarkets();
