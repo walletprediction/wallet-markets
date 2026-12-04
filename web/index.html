@@ -133,12 +133,12 @@
         <p><b>A coin graduates.</b> When a coin fills its bonding curve and moves to a real pool, it gets a market here a minute or two later.</p>
         <p><b>You pick a wallet.</b> Each market lists the main wallets of <span id="kol-count">33</span> KOLs. Put $wpm on the one you think buys that coin next.</p>
         <p><b>A buy settles the round.</b> We watch every listed wallet. When any of them buys the coin, the round settles and the buy is linked on Solscan.</p>
-        <p><b>Then it goes again.</b> A new round opens on the same coin without the wallets that already bought, so you can bet on who buys after that.</p>
+        <p><b>Then it goes again.</b> If the coin is still at least $<span data-cfg="minMcapUsd">20,000</span> market cap and still inside the <span data-cfg="maxKeepAgeHours">24</span> hour window, a new round opens on it without the wallets that already bought, so you can bet on who buys after that.</p>
         <p><b>Winners split the pot.</b> %PAYLINE% Your share of the losing side follows your share of the winning side.</p>
       </div>
       <div class="col">
         <h2 class="display">The rules in full</h2>
-        <p><b>Only graduated coins.</b> No bonding curve coins, no presales.</p>
+        <p><b>Only graduated coins.</b> No pre-bond tokens.</p>
         <p><b>Fresh coins only.</b> A market stays listed only while the coin's live market cap is at least $<span data-cfg="minMcapUsd">20,000</span>, and only for <span data-cfg="maxKeepAgeHours">24</span> hours after it graduates. Below that cap, or after that window, the open round is refunded and the market closes.</p>
         <p><b>Only real buys by the listed wallets count.</b> The wallet must have paid at least <span data-cfg="minBuySol">0.1</span> SOL (or WSOL), or <span data-cfg="minBuyStable">20</span> USDC or USDT, and its balance of the coin went up. Smaller buys, transfers and airdrops in do not count.</p>
         <p><b>Rounds.</b> The earliest buy by a listed wallet settles the round. Wallets that already bought are marked Already in and are left out of later rounds.</p>
