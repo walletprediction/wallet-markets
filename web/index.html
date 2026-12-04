@@ -57,6 +57,17 @@
     <button class="theme" type="button" data-theme-toggle>Light</button>
   </div>
 
+  <div class="cats" id="cats">
+    <div class="cats-in" id="sorts" role="tablist" aria-label="Market lists">
+      <button type="button" role="tab" class="on" data-sort="hot">Hot</button>
+      <button type="button" role="tab" data-sort="new">New</button>
+      <button type="button" role="tab" data-sort="closing">Closing soon</button>
+      <button type="button" role="tab" class="cat-buys" data-pane="buys">Tracked buys</button>
+      <span class="cats-sp"></span>
+      <a class="cats-link" href="#/rules">How a round settles</a>
+    </div>
+  </div>
+
   <main class="pane-home">
     <section class="land">
       <div class="land-copy">
@@ -65,16 +76,17 @@
         <p class="how">A coin graduates on Solana and gets a market here. You pick the KOL wallet you think buys it next. The first real buy by a watched wallet settles the round, and the people on that wallet split the pot.</p>
         <div class="land-cta">
           <a class="go" href="#/markets">See markets</a>
+          <a class="go-alt" href="#/rules">Read the rules</a>
         </div>
         <p class="land-live" id="land-live"></p>
       </div>
       <aside class="sample" aria-label="Example market">
-        <div class="card hl sample-card">
-          <div class="card-head">
-            <img class="ck" src="/pfp.png" alt="" width="64" height="64">
+        <div class="sample-card">
+          <div class="sample-head">
+            <img class="ck sq" src="/pfp.png" alt="" width="48" height="48">
             <div class="card-t">
-              <div class="card-q">Who buys this token next?</div>
-              <div class="card-round">Example market, not live</div>
+              <div class="sample-q">Who buys this token next?</div>
+              <div class="sample-sub">Example market, not live</div>
             </div>
           </div>
           <div class="sample-chart">
@@ -82,33 +94,24 @@
             <div class="plot" id="sample-plot" role="img" aria-label="Example odds"></div>
           </div>
           <div class="mrows" id="sample-rows"></div>
-          <a class="go sample-go" href="#/markets">See live markets</a>
         </div>
       </aside>
     </section>
-    <div class="home-lower">
-      <div class="wall" id="wall" aria-label="Watched wallets"></div>
-      <section class="rail" id="rail" hidden>
-        <div class="rail-head"><h2 class="display">Open now</h2><a href="#/markets">All markets</a></div>
-        <div class="rail-row" id="rail-row"></div>
-      </section>
-    </div>
+    <section class="sec" id="rail" hidden>
+      <div class="sec-head"><h2 class="display">Open markets</h2><a class="sec-link" href="#/markets">All markets</a></div>
+      <div class="grid" id="rail-row"></div>
+    </section>
+    <section class="sec" id="wall" aria-label="Watched wallets"></section>
   </main>
 
   <main class="pane-list">
-    <div class="list-tabs" id="list-tabs" role="tablist" aria-label="Markets or tracked buys">
-      <button type="button" role="tab" class="on" data-list-pane="markets" aria-selected="true">Markets</button>
-      <button type="button" role="tab" data-list-pane="buys" aria-selected="false">Tracked buys</button>
-    </div>
     <div class="list-desk">
       <div class="list-main">
         <div class="list-head">
-          <h1 class="display">Open markets</h1>
-          <p class="explainer">Graduated Solana coins under 24 hours old.</p>
+          <h1 class="display" id="list-h">Hot markets</h1>
+          <p class="explainer">Graduated Solana coins under 24 hours old. Pick the wallet that buys next.</p>
         </div>
         <div class="feeds" id="feeds"></div>
-        <div class="sorts" id="sorts"><button class="on" data-sort="hot">Hot</button><button data-sort="new">New</button><button data-sort="closing">Closing soon</button></div>
-        <div class="sorts-line"></div>
         <div class="grid" id="grid"></div>
       </div>
       <aside class="buys" id="list-buys" aria-label="Tracked buys"></aside>
@@ -146,52 +149,50 @@
   </main>
 
   <main class="pane-market">
-    <a class="crumb" href="#/markets" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Open markets</a>
+    <a class="crumb" href="#/markets" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Markets</a>
     <div class="mdesk">
       <div class="market-main">
         <section class="mhead">
-          <div class="mhead-top">
-            <img class="ck" id="m-ck" alt="">
-            <div class="mh-text">
-              <div class="gradtext" id="m-gt"></div>
-              <div class="gradsub" id="m-gs"></div>
-              <h1 class="display desk-q" id="m-q"></h1>
-            </div>
+          <img class="ck sq" id="m-ck" alt="">
+          <div class="mh-text">
+            <div class="gradtext" id="m-gt"></div>
+            <h1 class="display desk-q" id="m-q"></h1>
+            <div class="gradsub" id="m-gs" hidden></div>
           </div>
-          <h1 class="display mob-q" id="m-q2"></h1>
-          <div class="meta" id="m-meta"></div>
         </section>
+        <h1 class="display mob-q" id="m-q2"></h1>
         <div id="m-status"></div>
 
-        <section class="chart hl" id="chart-sec">
-          <div class="chart-top">
-            <div class="legend" id="legend"></div>
+        <section class="chart" id="chart-sec">
+          <div class="legend" id="legend"></div>
+          <div class="plot" id="plot"></div>
+          <div class="chart-foot">
+            <div class="meta" id="m-meta"></div>
             <div class="range" id="range"><button>1H</button><button class="on">6H</button><button>1D</button><button>All</button></div>
           </div>
-          <div class="plot" id="plot"></div>
+        </section>
+
+        <section class="block mouts">
+          <div class="outs-head"><h2 class="display">Pick who buys next</h2><span class="outs-cols"><span>Odds</span></span></div>
+          <div class="outs" id="outs"></div>
         </section>
 
         <section class="fresh" id="fresh" hidden>
           <h2 class="display" id="fresh-t"></h2>
           <p id="fresh-s"></p>
           <div id="fresh-hist" hidden>
-            <div class="rules hl acts-list" id="fresh-rows"></div>
+            <div class="rules acts-list" id="fresh-rows"></div>
           </div>
-        </section>
-
-        <section class="block mouts">
-          <h2 class="display">Pick who buys next</h2>
-          <div class="outs hl" id="outs"></div>
         </section>
 
         <section class="block mhist" id="hist-block" hidden>
           <h2 class="display">Already bought</h2>
-          <div class="rules hl acts-list" id="hist"></div>
+          <div class="rules acts-list" id="hist"></div>
         </section>
 
         <section class="block mrules">
           <h2 class="display">Rules</h2>
-          <div class="rules hl" id="rules"></div>
+          <div class="rules" id="rules"></div>
         </section>
 
         <section class="block mact">
@@ -202,17 +203,18 @@
 
       <aside class="aside">
         <div class="bet" id="bet">
+          <div class="bet-top"><span class="bet-k">Your pick</span><span class="bet-state" id="bet-state"></span></div>
           <div class="bet-sel" id="bet-sel"></div>
           <div class="amt"><div class="amt-row"><span class="k">Amount</span><span class="f"><input id="amt" inputmode="numeric" value="250" aria-label="Amount"><span class="u">$wpm</span></span></div><span class="usd" id="amt-usd" hidden></span></div>
           <div class="quick" id="quick"><button data-a="50">50</button><button data-a="100">100</button><button data-a="250" class="on">250</button><button data-a="500">500</button></div>
           <div class="info">
-            <div><span>Odds</span><b id="i-odds"></b></div>
+            <div><span>Odds now</span><b id="i-odds"></b></div>
             <div><span>Fee on winnings</span><b><span data-fee>2</span>%</b></div>
-            <div class="tw"><span>To win</span><b id="i-win"></b></div>
           </div>
+          <div class="tw"><span>To win</span><b id="i-win"></b></div>
           <button class="cta" id="cta"><span class="c1" id="c1"></span><span class="c2" id="c2"></span></button>
           <p class="fine" id="bet-note" hidden></p>
-          <p class="fine">%PAYLINE%</p>
+          <p class="fine pay">%PAYLINE%</p>
         </div>
       </aside>
 
