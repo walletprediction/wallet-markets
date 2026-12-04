@@ -466,6 +466,7 @@
   }
   async function loadHome() {
     var h = $("land-h");
+    if (h && !h.querySelector("em")) { var t = h.textContent, i = t.indexOf("? "); if (i > 0) h.innerHTML = esc(t.slice(0, i + 2)) + "<em>" + esc(t.slice(i + 2)) + "</em>"; }
     await ensureKols();
     paintWall();
     try {

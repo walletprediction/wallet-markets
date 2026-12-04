@@ -180,7 +180,9 @@ body[data-view="market"] .tabs, body[data-view="won"] .tabs { display: none; }
 /* landing */
 .land { display: grid; gap: 32px; padding: 24px 0 8px; }
 .land h1 { font-size: 48px; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
-.land .how { text-wrap: pretty; margin-top: 24px; max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--how); }
+.land h1 em { display: block; font-style: normal; color: var(--accent); }
+.land-copy .nm { margin-top: 16px; font-size: 16px; line-height: 1.4; color: var(--mute); }
+.land .how { text-wrap: pretty; margin-top: 20px; max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--how); }
 .land-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .land-stats { display: flex; flex-wrap: wrap; gap: 20px 40px; margin-top: 40px; }
 .land-stats div { display: flex; flex-direction: column; }
@@ -553,7 +555,8 @@ a.bl:hover { background: var(--s1); }
   .cats-link { display: block; }
   .land { grid-template-columns: minmax(0, 1fr) 460px; gap: 64px; align-items: center; padding: 56px 0 16px; }
   .land h1 { font-size: 72px; line-height: 0.98; }
-  .land .how { margin-top: 28px; font-size: 20px; line-height: 1.5; }
+  .land-copy .nm { margin-top: 20px; }
+  .land .how { margin-top: 24px; font-size: 20px; line-height: 1.5; }
   .land-cta { margin-top: 32px; }
   .sample-card { padding: 24px; }
   .sample-q { font-size: 24px; }
