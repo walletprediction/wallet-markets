@@ -385,7 +385,7 @@
       if (!reduce) out += '<circle class="sample-pulse" data-sample-pulse="' + i + '" cx="0" cy="0" r="3.5" fill="none" stroke="' + c + '" stroke-width="1.25"/>';
     });
     out += "</g>";
-    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Example odds for who buys this token next">' + out + '</svg>';
+    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Example odds for who buys $wpm next">' + out + '</svg>';
     host.setAttribute("data-sw", W); host.setAttribute("data-sh", H); host.setAttribute("data-st", theme());
   }
   function drawSampleChart(now) {
