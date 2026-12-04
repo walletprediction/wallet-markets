@@ -1,6 +1,6 @@
 # Wallet Prediction Market
 
-Every time a Solana launchpad coin graduates, a market opens: which listed wallet buys it next? Markets run in rounds. Put tokens on the wallet you think buys next. If you call it, you get paid.
+Every time a Solana coin graduates, a market opens: which listed wallet buys it next? Markets run in rounds. Put tokens on the wallet you think buys next. If you call it, you get paid.
 
 Betting is closed until launch. It opens when the token's contract address is set in `NEW_CA` and `BETTING_MODE=real`.
 
