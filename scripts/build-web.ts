@@ -43,10 +43,6 @@ lowerTree(join(OUT, "pfps"));
 
 function rewriteAssets(s: string) {
   return s
-    .replaceAll("fonts/GeneralSans-Regular.woff2", "fonts/generalsans-regular.woff2")
-    .replaceAll("fonts/GeneralSans-Medium.woff2", "fonts/generalsans-medium.woff2")
-    .replaceAll("fonts/GeneralSans-Semibold.woff2", "fonts/generalsans-semibold.woff2")
-    .replaceAll("fonts/CabinetGrotesk-Extrabold.woff2", "fonts/cabinetgrotesk-extrabold.woff2")
     .replace(/pfps\/([A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|svg))/g, (_m, f: string) => "pfps/" + f.toLowerCase());
 }
 writeFileSync(join(OUT, "styles.css"), rewriteAssets(readFileSync(join(OUT, "styles.css"), "utf8")));

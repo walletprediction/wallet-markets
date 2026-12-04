@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%NAME% | bet on which wallet buys next</title>
-<meta name="description" content="%TAGLINE% Pick which KOL wallet buys a freshly graduated Solana coin next. Every round settles on a real buy. %PAYLINE%">
+<meta name="description" content="%TAGLINE% Every coin that graduates on Solana gets a market. Back the KOL wallet you think buys it first. %PAYLINE%">
 <meta name="theme-color" content="#050B1F">
 <script>(function(){try{if(localStorage.getItem("wpm-theme-v2")==="light"){document.documentElement.setAttribute("data-theme","light");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#F3F5FB");}}catch(e){}})();</script>
 <link rel="canonical" href="https://%DOMAIN%/">
@@ -28,8 +28,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/GeneralSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/CabinetGrotesk-Extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body data-view="home">
@@ -47,7 +46,7 @@
       <button class="theme" type="button" data-theme-toggle>Light</button>
       <a class="xbtn" href="%X_URL%" rel="noopener" target="_blank" aria-label="wallet prediction market on X"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
       <div class="bal" data-bal hidden><svg class="bal-mark" viewBox="0 0 505 302" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="151" cy="151" r="151" fill="var(--logo-disc)"/><circle cx="354" cy="151" r="151" fill="var(--logo-disc)"/><path fill="#4C6FFF" d="M252.5 39.202a151 151 0 0 1 0 223.596 151 151 0 0 1 0-223.596z"/></svg><span class="bal-fig"><span class="bal-amt" data-bal-amt>0</span><span class="bal-unit">$wpm</span><span class="bal-usd" data-bal-usd hidden></span></span></div>
-      <button class="cn" type="button" data-connect>Connect wallet</button>
+      <button class="cn" type="button" data-connect>connect wallet</button>
     </div>
   </header>
 
@@ -74,20 +73,23 @@
     <section class="land">
       <div class="land-copy">
         <h1 class="display" id="land-h">%TAGLINE%</h1>
-        <p class="nm">Everyone's calling it a wallet prediction market.</p>
-        <p class="how">A coin graduates on Solana and gets a market here. You pick the KOL wallet you think buys it next. The first real buy by a watched wallet settles the round, and the people on that wallet split the pot.</p>
+        <p class="how">Every coin that graduates on Solana gets a market. Back the KOL wallet you think buys it first, and if it does, you split the pot with everyone else on that wallet.</p>
         <div class="land-cta">
-          <a class="go" href="#/markets">See markets</a>
-          <a class="go-alt" href="#/rules">Read the rules</a>
+          <a class="go" href="#/markets">see markets</a>
+          <a class="go-alt" href="#/rules">read the rules</a>
         </div>
-        <p class="land-live" id="land-live"></p>
+        <dl class="land-stats" id="land-live" hidden>
+          <div id="ls-open" hidden><dt>markets open now</dt><dd id="ls-n"></dd></div>
+          <div><dt>minimum market cap</dt><dd id="ls-cap"></dd></div>
+          <div><dt>hours per market</dt><dd id="ls-hrs"></dd></div>
+        </dl>
       </div>
       <aside class="sample" aria-label="Example market">
         <div class="sample-card">
           <div class="sample-head">
             <img class="ck sq" src="/pfp.png" alt="" width="48" height="48">
             <div class="card-t">
-              <div class="sample-q">Who buys this token next?</div>
+              <div class="sample-q">who buys this token next?</div>
               <div class="sample-sub">Example market, not live</div>
             </div>
           </div>
@@ -230,7 +232,7 @@
       <p id="port-sub">Connect your wallet to see your $wpm balance, open bets and PnL.</p>
     </div>
     <div id="port-connect" class="port-connect" hidden>
-      <button class="cn" type="button" data-connect>Connect wallet</button>
+      <button class="cn" type="button" data-connect>connect wallet</button>
     </div>
     <div id="port-body" hidden>
       <div class="port-sum" id="port-sum"></div>

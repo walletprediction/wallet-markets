@@ -99,7 +99,7 @@
     all("[data-connect]").forEach(function (el) {
       var mob = el.hasAttribute("data-mobile-connect");
       el.hidden = mob && on;
-      el.textContent = on ? trunc(st.me.wallet) : (mob ? "Connect" : "Connect wallet");
+      el.textContent = on ? trunc(st.me.wallet) : (mob ? "connect" : "connect wallet");
       el.classList.toggle("on", on);
     });
   }
@@ -175,7 +175,7 @@
       '<span class="cf">' + (m.closesAt ? left(m.closesAt) : "Graduated " + agoShort(m.graduatedAt)) + '</span>' +
       '<a class="cf-sol" href="' + solscanToken(m) + '" target="_blank" rel="noopener" aria-label="' + sym(m.symbol) + ' on Solscan">Solscan</a>';
     return '<div class="card" role="link" tabindex="0" data-m="' + esc(m.id) + '" aria-label="Who buys ' + sym(m.symbol) + ' next">' +
-      '<div class="card-head">' + coinImg(m, 40, "sq") + '<div class="card-q">Who buys <span class="tk">' + sym(m.symbol) + '</span> next?</div>' + lead + '</div>' +
+      '<div class="card-head">' + coinImg(m, 40, "sq") + '<div class="card-q">who buys <span class="tk">' + sym(m.symbol) + '</span> next?</div>' + lead + '</div>' +
       '<div class="rows">' + rows + '</div><div class="card-foot">' + foot + '</div></div>';
   }
   function skCards(n) {
@@ -457,21 +457,27 @@
       }).join("") + '</div>' +
       (ks.length > 12 ? '<button class="more-w" type="button" id="wall-all">' + (land.allWallets ? "Show fewer" : "Show all " + ks.length + " wallets") + '</button>' : "");
   }
+  function paintStats(n) {
+    var box = $("land-live"); if (!box) return;
+    $("ls-open").hidden = !n; $("ls-n").textContent = n ? fmt(n) : "";
+    $("ls-cap").textContent = "$" + fmt(CFG.minMcapUsd || 20000);
+    $("ls-hrs").textContent = fmt(CFG.maxKeepAgeHours || 24);
+    box.hidden = false;
+  }
   async function loadHome() {
     var h = $("land-h");
-    if (h && !h.querySelector("em")) { var t = h.textContent, i = t.indexOf("? "); if (i > 0) h.innerHTML = esc(t.slice(0, i + 2)) + "<em>" + esc(t.slice(i + 2)) + "</em>"; }
     await ensureKols();
     paintWall();
     try {
       var ms = (await api("/api/markets?sort=new")).filter(notWpm);
       st.markets = ms;
-      $("land-live").textContent = ms.length ? ms.length + (ms.length === 1 ? " market open now, every coin above $" : " markets open now, every coin above $") + fmt(CFG.minMcapUsd || 20000) + " market cap." : "";
+      paintStats(ms.length);
       $("rail").hidden = !ms.length;
       $("rail-row").innerHTML = ms.slice(0, 6).map(cardHtml).join(""); fillBars();
       if (0) ms.map(function (m) {
         return '<a class="rc" href="#/market/' + esc(m.id) + '">' + coinImg(m, 48) + '<div class="rc-t"><b>' + sym(m.symbol) + '</b><span>' + (m.mcapUsd ? usd(m.mcapUsd) + " market cap" : "Graduated " + ago(m.graduatedAt)) + '</span></div></a>';
       }).join("");
-    } catch (e) { $("rail").hidden = true; $("land-live").textContent = ""; }
+    } catch (e) { $("rail").hidden = true; paintStats(0); }
     loadBuys();
   }
   $("wall").addEventListener("click", function (e) { if (e.target.closest("#wall-all")) { land.allWallets = !land.allWallets; paintWall(); } });
@@ -588,7 +594,7 @@
     if (ck.tagName !== "IMG") { var ni = document.createElement("img"); ni.className = "ck"; ni.id = "m-ck"; ck.replaceWith(ni); ck = ni; }
     if (ck.getAttribute("src") !== d.image) { ck.setAttribute("data-fb", initial(d.symbol)); ck.alt = ""; ck.src = d.image; }
     $("m-gt").textContent = (d.launchpad ? d.launchpad + ", " : "") + "graduated " + ago(d.graduatedAt) + ", round " + d.round.number;
-    $("m-q2").innerHTML = $("m-q").innerHTML = 'Who buys <span class="tk">' + sym(d.symbol) + "</span> next?";
+    $("m-q2").innerHTML = $("m-q").innerHTML = 'who buys <span class="tk">' + sym(d.symbol) + "</span> next?";
     var open = d.status === "open", empty = open && d.poolTotal === 0;
     $("m-meta").innerHTML = '<span><b>' + (d.volume > 0 ? money(d.volume, true) : money(0)) + '</b> vol</span>' + (open ? '<span><b>' + left(d.closesAt) + '</b></span>' : "") + (d.mcapUsd ? '<span><b>' + usd(d.mcapUsd) + '</b> MC</span>' : "") + '<span><b>' + d.bettors + '</b> ' + (d.bettors === 1 ? "bettor" : "bettors") + '</span>' + (d.alreadyIn ? '<span><b>' + d.alreadyIn + ' of ' + d.listed + '</b> already in</span>' : "");
     var s = "";
