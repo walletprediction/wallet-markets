@@ -2,7 +2,7 @@
   var CFG = window.WPM_CONFIG || { feePct: 2, feeBps: 200, escrowMode: "closed", marketWindowHours: 24 };
   var $ = function (id) { return document.getElementById(id); };
   var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
-  var st = { result: null, round: null, view: "home", sort: "hot", q: "", m: null, detail: null, pick: null, amount: 250, range: "6H", me: null, markets: [], showAll: false, busy: false };
+  var st = { result: null, round: null, view: "home", sort: "hot", q: "", m: null, detail: null, pick: null, usd: 25, range: "6H", me: null, markets: [], showAll: false, busy: false };
 
   /* ---------- helpers ---------- */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
