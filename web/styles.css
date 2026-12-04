@@ -1,7 +1,7 @@
 @font-face { font-family: "Archivo"; src: url("fonts/archivo-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 /* One family, Archivo, for everything. Two jobs by weight and tracking, not by face: display (headlines and the big numbers) at weight 640 with tight tracking, and the interface at 400 and 600 with none.
-   Type scale: 12 14 16 20 24 32 48, then the hero. Display tracking -0.035em at hero size, -0.02em from 20 to 48. Case: headings, buttons and nav are lowercase to match the name; sentences stay sentence case.
+   Type scale: 12 14 16 20 24 32 48, then the hero. Display tracking -0.035em at hero size, -0.02em from 20 to 48. Case: only the name wallet prediction market and the ticker $wpm are lowercase. Headings, buttons, nav, sentences and labels use normal capitalization.
    Palette: one tinted navy family (hue about 224) for every neutral, the logo blue as the only accent, green only for money you win.
    Spacing scale 4 8 12 16 20 24 32 48 64. Radii 6 8 12 16. One hairline. No shadows, blur or gradients. */
 :root {
@@ -175,8 +175,6 @@ body[data-view="market"] .tabs, body[data-view="won"] .tabs { display: none; }
 .btn { display: block; width: 100%; height: 48px; line-height: 48px; border-radius: 10px; background: var(--accent); color: var(--on-accent); text-align: center; font-weight: 600; font-size: 16px; transition: background var(--t-fast) var(--ease); }
 .btn:hover { background: var(--accent-hover); }
 
-/* case: headings, buttons and nav are lowercase like the name. Market questions, coin names and results are data, so they keep their own case. */
-.display:not(#m-q):not(#m-q2):not(.won-card .display):not(.desk-q):not(.mob-q), .nav-link, .theme, .back, .cats button, .cats-link, .tab, .go, .go-alt, .sec-link, .crumb, .btn, .alt, .cta .c1, .wopt, .more, .more-w, .sheet .x, .buy, .sample-q { text-transform: lowercase; }
 /* landing */
 .land { display: grid; gap: 32px; padding: 24px 0 8px; }
 .land h1 { font-size: 48px; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }

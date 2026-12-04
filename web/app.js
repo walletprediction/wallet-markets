@@ -99,7 +99,7 @@
     all("[data-connect]").forEach(function (el) {
       var mob = el.hasAttribute("data-mobile-connect");
       el.hidden = mob && on;
-      el.textContent = on ? trunc(st.me.wallet) : (mob ? "connect" : "connect wallet");
+      el.textContent = on ? trunc(st.me.wallet) : (mob ? "Connect" : "Connect wallet");
       el.classList.toggle("on", on);
     });
   }
@@ -175,7 +175,7 @@
       '<span class="cf">' + (m.closesAt ? left(m.closesAt) : "Graduated " + agoShort(m.graduatedAt)) + '</span>' +
       '<a class="cf-sol" href="' + solscanToken(m) + '" target="_blank" rel="noopener" aria-label="' + sym(m.symbol) + ' on Solscan">Solscan</a>';
     return '<div class="card" role="link" tabindex="0" data-m="' + esc(m.id) + '" aria-label="Who buys ' + sym(m.symbol) + ' next">' +
-      '<div class="card-head">' + coinImg(m, 40, "sq") + '<div class="card-q">who buys <span class="tk">' + sym(m.symbol) + '</span> next?</div>' + lead + '</div>' +
+      '<div class="card-head">' + coinImg(m, 40, "sq") + '<div class="card-q">Who buys <span class="tk">' + sym(m.symbol) + '</span> next?</div>' + lead + '</div>' +
       '<div class="rows">' + rows + '</div><div class="card-foot">' + foot + '</div></div>';
   }
   function skCards(n) {
@@ -595,7 +595,7 @@
     if (ck.tagName !== "IMG") { var ni = document.createElement("img"); ni.className = "ck"; ni.id = "m-ck"; ck.replaceWith(ni); ck = ni; }
     if (ck.getAttribute("src") !== d.image) { ck.setAttribute("data-fb", initial(d.symbol)); ck.alt = ""; ck.src = d.image; }
     $("m-gt").textContent = (d.launchpad ? d.launchpad + ", " : "") + "graduated " + ago(d.graduatedAt) + ", round " + d.round.number;
-    $("m-q2").innerHTML = $("m-q").innerHTML = 'who buys <span class="tk">' + sym(d.symbol) + "</span> next?";
+    $("m-q2").innerHTML = $("m-q").innerHTML = 'Who buys <span class="tk">' + sym(d.symbol) + "</span> next?";
     var open = d.status === "open", empty = open && d.poolTotal === 0;
     $("m-meta").innerHTML = '<span><b>' + (d.volume > 0 ? money(d.volume, true) : money(0)) + '</b> vol</span>' + (open ? '<span><b>' + left(d.closesAt) + '</b></span>' : "") + (d.mcapUsd ? '<span><b>' + usd(d.mcapUsd) + '</b> MC</span>' : "") + '<span><b>' + d.bettors + '</b> ' + (d.bettors === 1 ? "bettor" : "bettors") + '</span>' + (d.alreadyIn ? '<span><b>' + d.alreadyIn + ' of ' + d.listed + '</b> already in</span>' : "");
     var s = "";
