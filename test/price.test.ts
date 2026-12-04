@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { config } from "../src/config.ts";
 import {
-  formatUsd, wpmWithUsd, aboutUsd, usdHint, getWpmPriceUsd, cachedWpmPrice, resetPriceCache, setPriceFetch,
+  formatUsd, wpmWithUsd, aboutUsd, usdHint, getWpmPriceUsd, cachedWpmPrice, resetPriceCache, setPriceFetch, wpmForUsd,
 } from "../src/feed/price.ts";
+import { usdToWpmAmount } from "../src/markets/service.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -91,4 +92,60 @@ test("the screenshot price fixture is clearly fake and formats the same way as t
   assert.equal(wpmWithUsd(2500, fix.priceUsd), "2,500 tokens (about $124.00)");
   assert.equal(wpmWithUsd(5000, fix.priceUsd), "5,000 tokens (about $248.00)");
   assert.equal(usdHint(250, null, false), "USD shows at launch");
+});
+
+test("wpmForUsd converts a USD stake into whole tokens and never invents a number", () => {
+  assert.equal(wpmForUsd(25, 0.002), 12500);
+  assert.equal(wpmForUsd(25, 0.0496), 504);
+  assert.equal(wpmForUsd(25, 50), 0, "under one token is 0, not a made up fraction");
+  assert.equal(wpmForUsd(25, null), null);
+  assert.equal(wpmForUsd(0, 0.05), null);
+  assert.equal(wpmForUsd(-5, 0.05), null);
+});
+
+test("usdToWpmAmount uses the live price, and refuses a bet when there is no mint or no price", async () => {
+  const prev = config.wpmMint;
+  const mint = "So11111111111111111111111111111111111111112";
+  config.wpmMint = "";
+  resetPriceCache();
+  setPriceFetch(async () => { throw new Error("should not fetch"); });
+  try {
+    await assert.rejects(() => usdToWpmAmount(25), /not available until launch/);
+    await assert.rejects(() => usdToWpmAmount(0), /greater than 0/);
+  } finally {
+    setPriceFetch(null);
+    config.wpmMint = prev;
+    resetPriceCache();
+  }
+
+  config.wpmMint = mint;
+  resetPriceCache();
+  setPriceFetch(async (url) => {
+    const u = String(url);
+    if (u.includes("api.jup.ag/price/v3")) {
+      return new Response(JSON.stringify({ [mint]: { usdPrice: 0.002 } }), { status: 200 });
+    }
+    throw new Error("unexpected " + u);
+  });
+  try {
+    const r = await usdToWpmAmount(25);
+    assert.equal(r.priceUsd, 0.002);
+    assert.equal(r.wpm, 12500);
+    await assert.rejects(() => usdToWpmAmount(0.001), /less than 1 \$wpm/);
+  } finally {
+    setPriceFetch(null);
+    config.wpmMint = prev;
+    resetPriceCache();
+  }
+
+  config.wpmMint = mint;
+  resetPriceCache();
+  setPriceFetch(async () => new Response("nope", { status: 500 }));
+  try {
+    await assert.rejects(() => usdToWpmAmount(25), /not available right now/);
+  } finally {
+    setPriceFetch(null);
+    config.wpmMint = prev;
+    resetPriceCache();
+  }
 });

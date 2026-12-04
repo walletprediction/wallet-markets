@@ -14,7 +14,7 @@ import { HttpError, type Escrow } from "./index.ts";
 import { Rpc } from "../watcher/rpc.ts";
 import { b58decode, isSolanaAddress } from "../lib/base58.ts";
 import { associatedTokenAddress, TOKEN_PROGRAM } from "../lib/pda.ts";
-import { currentRound, placeBet, toUnits } from "../markets/service.ts";
+import { currentRound, placeBet, resolveBetWpm, toUnits } from "../markets/service.ts";
 import { KOL_BY_ID } from "../kols.ts";
 import { type Keypair, parseSecret, compileMessage, serializeTx, signSingle, transferChecked, createAtaIdempotent, memoIx } from "../lib/solana-tx.ts";
 
@@ -149,18 +149,18 @@ export async function buildBetTx(esc: RealEscrow, ch: Chain, wallet: string, mar
 /* one real bet: verify the finalized transfer, then record the bet and the deposit together.
    A verified transfer that cannot become a bet is refunded automatically. */
 export async function realBet(db: DB, esc: RealEscrow, ch: Chain, wallet: string, marketId: string, b: Record<string, unknown>) {
-  const kol = String(b.kol ?? ""), sig = String(b.sig ?? ""), amount = Number(b.amount);
+  const kol = String(b.kol ?? ""), sig = String(b.sig ?? "");
   if (!KOL_BY_ID.has(kol)) throw new HttpError(400, "Unknown wallet.");
-  if (!Number.isInteger(amount) || amount < config.minBet || amount > config.maxBet) throw new HttpError(400, `Bets are ${config.minBet} to ${config.maxBet.toLocaleString("en-US")} tokens, in whole tokens.`);
+  const amt = await resolveBetWpm(b.amount != null && b.amount !== "" ? { amount: b.amount } : b);
   const round = currentRound(db, marketId);
   if (!round) throw new HttpError(409, "This market is closed.");
-  const units = toUnits(amount);
+  const units = toUnits(amt);
   await verifyDeposit(db, ch, esc, { sig, wallet, amountUnits: units, memo: memoFor(marketId, round.number, kol) });
   /* no await from here to the insert, so the round cannot change under us */
   const still = currentRound(db, marketId);
   try {
     if (!still || still.number !== round.number) throw new HttpError(409, "The round changed while your transfer was confirming.");
-    const r = esc.withDeposit({ sig, market: marketId, round: round.number, kol }, () => placeBet(db, esc, wallet, marketId, kol, amount));
+    const r = esc.withDeposit({ sig, market: marketId, round: round.number, kol }, () => placeBet(db, esc, wallet, marketId, kol, amt));
     return { id: r.id, round: r.round }; /* no ledger balance in real mode: the wallet's own balance is read from chain */
   } catch (e) {
     if (!db.prepare("select 1 from deposits where sig = ?").get(sig)) {

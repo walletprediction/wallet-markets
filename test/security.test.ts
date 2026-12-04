@@ -92,7 +92,8 @@ test("bets only accept a known wallet pick and a sane amount; text in them canno
   for (const bad of ["'; update users set balance = 999999999999; --", "../x", "", "__proto__", "constructor", "<b>x</b>"]) {
     assert.throws(() => placeBet(db, escrow, A, MINT, bad, 50), /Unknown wallet/);
   }
-  for (const amt of [NaN, Infinity, -5, 0, 5, 1e12, Number("1e3; drop table bets")]) assert.throws(() => placeBet(db, escrow, A, MINT, k, amt as number), /Bets are|Not enough|Unknown/);
+  for (const amt of [NaN, Infinity, -5, 0, 0.4, Number("1e3; drop table bets")]) assert.throws(() => placeBet(db, escrow, A, MINT, k, amt as number), /greater than 0|Unknown/);
+  assert.throws(() => placeBet(db, escrow, A, MINT, k, 1e12), /Not enough/);
   assert.throws(() => placeBet(db, escrow, "not a wallet'; --", MINT, k, 50), /Solana address/);
   assert.equal(count(db, "bets"), 0);
   assert.equal(escrow.balance(A), 0, "a refused bet does not even create an account");

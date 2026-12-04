@@ -4,12 +4,12 @@
   A tx counts as a BUY of mint M by wallet W when all of these hold:
     the tx succeeded (meta.err is null)
     W's balance of M went up (sum over every token account W owns, pre vs post)
-    W paid for it: W's SOL went down by more than the network fee, or W's WSOL, USDC or USDT went down
+    W paid for it: W's SOL went down by more than the network fee, or W's WSOL or USDC went down
   SOL can only leave W if W signed, so a SOL buy is always W's own. A quote token can also leave
   through a delegate (some trading bots work that way), which still counts as W buying.
   Plain transfers and airdrops into W fail the "paid" test, so they never settle a market.
 
-  Size: a buy only counts when W paid at least MIN_BUY (default 0.1 SOL, WSOL included, or 20 USDC/USDT), so a dust
+  Size: a buy only counts when W paid at least MIN_BUY (default 0.1 SOL, WSOL included, or 20 USDC), so a dust
   swap cannot take a round. The SOL figure is everything that left W beyond the network fee. A rent deposit or a tip
   inside a tiny swap is therefore counted too, which is why the floor is ten times larger than any rent amount.
 */
@@ -29,13 +29,13 @@ export type Buy = {
   slot: number;
   blockTime: number;     // ms
   paidLamports: bigint;  // SOL and WSOL spent excluding the fee, in lamports
-  paidStable: bigint;    // USDC and USDT spent, in 6 decimal units
+  paidStable: bigint;    // USDC spent, in 6 decimal units
 };
 
 export type MinBuy = { lamports: bigint; stableUnits: bigint };
 export const defaultMinBuy = (): MinBuy => ({ lamports: BigInt(config.minBuy.lamports), stableUnits: BigInt(config.minBuy.stableUnits) });
 export const WSOL = "So11111111111111111111111111111111111111112";
-const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]); // USDC only. USDT does not count.
 
 /* true when what the wallet paid clears the minimum buy size */
 export function bigEnough(paidLamports: bigint, paidStable: bigint, min: MinBuy = defaultMinBuy()): boolean {

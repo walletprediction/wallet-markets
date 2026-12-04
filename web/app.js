@@ -32,18 +32,20 @@
     var u = about(n);
     return u ? a + " (" + u + ")" : a;
   }
+  function slipWpm() {
+    var p = px();
+    if (p == null || !(st.usd > 0)) return null;
+    return Math.floor(st.usd / p);
+  }
+  function usdLabel(n) { return "$" + fmt(n); }
   function paintPrice() {
-    all("#quick button").forEach(function (b) {
-      var a = +b.getAttribute("data-a");
-      var u = about(a);
-      b.innerHTML = u ? a + '<span class="qu">' + u + "</span>" : String(a);
-    });
     var el = $("amt-usd");
     if (el) {
-      var u = about(st.amount);
-      if (u) { el.textContent = u; el.hidden = false; }
-      else if (!CFG.wpmMint) { el.textContent = "USD shows at launch"; el.hidden = false; }
-      else { el.textContent = ""; el.hidden = true; }
+      var n = slipWpm();
+      if (n != null && n >= 1) el.textContent = usdLabel(st.usd) + " = " + fmt(n) + " " + tokenUnit();
+      else if (n != null && st.usd > 0) el.textContent = "That is less than 1 " + tokenUnit() + " at the current price.";
+      else if (!CFG.wpmMint) el.textContent = tokenUnit() + " amount shows at launch";
+      else el.textContent = "A live " + tokenUnit() + " price is not available right now.";
     }
     all("[data-usd-of]").forEach(function (n) {
       var v = Number(CFG[n.getAttribute("data-usd-of")]);
@@ -579,7 +581,7 @@
   /* ---------- market ---------- */
   function outcome(id) { var d = st.detail; for (var i = 0; i < d.outcomes.length; i++) if (d.outcomes[i].kol.id === id) return d.outcomes[i]; return d.outcomes[0]; }
   function quoteLocal() {
-    var d = st.detail, o = outcome(st.pick), stake = st.amount;
+    var d = st.detail, o = outcome(st.pick), stake = slipWpm() || 0;
     var total = d.volume + stake, win = o.pool + stake, losing = total - win;
     var winnings = win > 0 ? stake * losing / win : 0, fee = winnings * CFG.feeBps / 10000;
     return { share: total > 0 ? win / total : 0, net: Math.floor(winnings - fee), whole: winnings <= 0 };
@@ -641,7 +643,7 @@
     }
     $("rules").innerHTML =
       '<p><b>Only graduated coins.</b> ' + sym(d.symbol) + ' graduated ' + ago(d.graduatedAt) + (d.launchpad ? ' on ' + esc(d.launchpad) : "") + '. Mint <a href="https://solscan.io/token/' + esc(d.mint) + '" target="_blank" rel="noopener">' + trunc(d.mint) + '</a>.</p>' +
-      '<p><b>Any real buy from these wallets settles the round.</b> The wallet must have paid at least ' + CFG.minBuySol + ' SOL or ' + CFG.minBuyStable + ' USDC or USDT for ' + sym(d.symbol) + '. The earliest buy after the round opened wins, and a new round opens without the wallets that already bought if the coin is still at least $' + (CFG.minMcapUsd || 20000).toLocaleString("en-US") + ' market cap and still inside the ' + (CFG.maxKeepAgeHours || 24) + ' hour window. Two wallets buying in the same slot both win and split the pool.</p>' +
+      '<p><b>Any real buy from these wallets settles the round.</b> The wallet must have paid at least ' + CFG.minBuySol + ' SOL or ' + CFG.minBuyStable + ' USDC for ' + sym(d.symbol) + '. The earliest buy after the round opened wins, and a new round opens without the wallets that already bought if the coin is still at least $' + (CFG.minMcapUsd || 20000).toLocaleString("en-US") + ' market cap and still inside the ' + (CFG.maxKeepAgeHours || 24) + ' hour window. Two wallets buying in the same slot both win and split the pool.</p>' +
       '<p>Each wallet is that KOL\u2019s main wallet for their lane, shown next to their name. Buys from any other wallet do not count.</p>' +
       '<p>If you call the next buy right, you get paid. Bets on the other wallets lose their stake. ' + tokenUnit() + ' keeps a ' + CFG.feePct + '% fee on winnings. Bets placed in the last ' + CFG.betCutoffSeconds + ' seconds before the buy, or after it, are refunded.</p>' +
       '<p>If no listed wallet buys within ' + CFG.marketWindowHours + ' hours of a round opening, that round is refunded and the market closes. It also closes after ' + CFG.maxRounds + ' rounds, or when the coin stops trading.</p>';
@@ -662,7 +664,7 @@
     paintPrice();
     var note = $("bet-note");
     note.hidden = !open;
-    if (open && d.limits) note.textContent = (empty ? "Nobody else is in yet, so a win returns your stake and grows with every bet after yours. " : "") + "Up to " + money(d.limits.maxBet) + " a bet and " + money(d.limits.maxWalletRound) + " a round. Bets in the last " + d.limits.cutoffSeconds + " seconds before a buy are refunded.";
+    if (open) note.textContent = (empty ? "Nobody else is in yet, so a win returns your stake and grows with every bet after yours. " : "") + "Bets in the last " + ((d.limits && d.limits.cutoffSeconds) || CFG.betCutoffSeconds || 30) + " seconds before a buy are refunded.";
     var cta = $("cta");
     if (!open) {
       var anyBets = d.myBets.length > 0;
@@ -673,44 +675,47 @@
       var soon = CFG.escrowMode === "closed";
       cta.disabled = st.busy || soon;
       if (soon) { $("c1").textContent = "Betting opens at launch"; $("c2").textContent = "Round " + d.round.number; } else {
-      $("c1").textContent = st.busy ? "Placing bet" : (st.me && st.me.wallet ? "Bet " + money(st.amount) + " on " + k.name : "Connect wallet to bet");
+      $("c1").textContent = st.busy ? "Placing bet" : (st.me && st.me.wallet ? "Bet " + usdLabel(st.usd) + " on " + k.name : "Connect wallet to bet");
       $("c2").textContent = "Round " + d.round.number + (q.whole ? ", you would take the whole pool" : ", to win " + money(q.net)); }
     }
-    if (document.activeElement !== $("amt")) $("amt").value = st.amount;
-    all("#quick button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-a") === st.amount); });
+    if (document.activeElement !== $("amt")) $("amt").value = st.usd;
+    all("#quick button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-a") === st.usd); });
   }
   $("outs").addEventListener("click", function (e) {
     var o = e.target.closest(".out"); if (!o || o.classList.contains("in")) return; st.pick = o.getAttribute("data-pick"); renderMarket();
   });
   $("outs").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("out")) { e.preventDefault(); e.target.click(); } });
-  $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; st.amount = +b.getAttribute("data-a"); renderBet(); });
-  $("amt").addEventListener("input", function () { st.amount = Math.max(0, parseInt(this.value.replace(/\D/g, ""), 10) || 0); renderBet(); });
+  $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; st.usd = +b.getAttribute("data-a"); renderBet(); });
+  $("amt").addEventListener("input", function () { st.usd = Math.max(0, parseInt(this.value.replace(/\D/g, ""), 10) || 0); renderBet(); });
   $("cta").addEventListener("click", async function () {
     var d = st.detail; if (!d || st.busy) return;
     if (d.status !== "open") { if (d.myBets.length) location.hash = "#/market/" + d.id + "/result"; return; }
     if (!st.me || !st.me.wallet) { walletSheet(function () { renderBet(); }); return; }
     if (CFG.escrowMode === "closed") return;
-    if (st.amount < CFG.minBet) { toast("Minimum bet is " + money(CFG.minBet) + "."); return; }
+    if (!(st.usd > 0)) { toast("Bet a dollar amount greater than 0."); return; }
+    var wpm = slipWpm();
+    if (wpm != null && wpm < 1) { toast("That dollar amount is less than 1 " + tokenUnit() + " at the current price."); return; }
+    if (wpm != null && st.me.balance != null && wpm > st.me.balance) { toast("Not enough tokens for that bet."); return; }
     st.busy = true; renderBet();
     try {
       var r;
       if (CFG.escrowMode === "real") {
         /* real token: the wallet signs one transfer into the pot, the server confirms it on chain, then the bet is recorded */
-        var t = await api("/api/markets/" + d.id + "/bet-tx?kol=" + encodeURIComponent(st.pick) + "&amount=" + st.amount);
+        var t = await api("/api/markets/" + d.id + "/bet-tx?kol=" + encodeURIComponent(st.pick) + "&usd=" + st.usd);
         toast("Approve the transfer in your wallet");
         var tsig = await window.WPMWallet.sendTx(st.me.wallet, t.tx);
         toast("Confirming on chain");
         for (var tries = 0; tries < 40; tries++) {
-          r = await api("/api/markets/" + d.id + "/bets", { method: "POST", body: { kol: st.pick, amount: st.amount, sig: tsig } });
+          r = await api("/api/markets/" + d.id + "/bets", { method: "POST", body: { kol: st.pick, usd: st.usd, amount: t.amount, sig: tsig } });
           if (!r.pending) break;
           await new Promise(function (res) { setTimeout(res, 2500); });
         }
         if (!r || r.pending) throw new Error("Your transfer is still confirming. Check My bets in a minute; it is safe.");
       } else {
-        r = await api("/api/markets/" + d.id + "/bets", { method: "POST", body: { kol: st.pick, amount: st.amount } });
+        r = await api("/api/markets/" + d.id + "/bets", { method: "POST", body: { kol: st.pick, usd: st.usd } });
       }
       if (r.balance != null) st.me.balance = r.balance; paintMe();
-      toast("Bet " + money(st.amount) + " on " + outcome(st.pick).kol.name);
+      toast("Bet " + usdLabel(st.usd) + " on " + outcome(st.pick).kol.name);
       st.busy = false; await loadMarket(d.id, true);
     } catch (e) {
       st.busy = false; renderBet();

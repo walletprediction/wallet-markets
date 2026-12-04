@@ -151,7 +151,7 @@ create table if not exists seen_buys (
   block_time integer not null,    -- ms
   amount text not null,
   paid_lamports text,             -- SOL and WSOL the wallet spent in the tx (null: row from before the minimum buy size)
-  paid_stable text,               -- USDC and USDT spent, 6 decimal units
+  paid_stable text,               -- USDC spent, 6 decimal units
   primary key (signature, wallet, mint)
 );
 create index if not exists seen_buys_mint on seen_buys(mint, slot);

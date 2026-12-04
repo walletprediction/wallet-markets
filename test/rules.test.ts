@@ -1,7 +1,7 @@
 /*
   The rules that keep a round fair, with their real default settings:
   swap buys only, minimum buy size, same slot ties, bet cutoff, bet caps, no double settlement, locking and races,
-  the hybrid audit, the credit budget, and keeping the board alive.
+  the hybrid audit, the credit budget, and keeping the board alive. Fixed per-bet token caps were removed.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,8 +12,9 @@ import { openDb, type DB } from "../src/db.ts";
 import { DemoEscrow, type Escrow } from "../src/escrow/index.ts";
 import {
   createMarket, placeBet, settleRound, closeMarket, getMarket, currentRound, getRound, myBets, roundResult, buyersOf,
-  evictWeakest, closeIfDead, updateMarketStats, marketDetail, quoteBet,
+  evictWeakest, closeIfDead, updateMarketStats, marketDetail, quoteBet, resolveBetWpm,
 } from "../src/markets/service.ts";
+import { resetPriceCache, setPriceFetch } from "../src/feed/price.ts";
 import { KOLS } from "../src/kols.ts";
 import { config } from "../src/config.ts";
 import { Watcher } from "../src/watcher/watcher.ts";
@@ -74,9 +75,9 @@ test("a swap that spends at least 0.1 SOL counts; 0.0999 SOL does not (dust buys
   assert.equal(detectBuys(mkTx({ wallet: KW, spend: 1n }), KW).length, 0);
 });
 
-test("a swap paid in USDC or USDT counts from 20 units, WSOL counts like SOL", () => {
+test("a swap paid in USDC counts from 20 units, WSOL counts like SOL, and USDT does not count", () => {
   assert.equal(detectBuys(mkTx({ wallet: KW, stable: { mint: USDC, amount: 20_000_000n } }), KW).length, 1);
-  assert.equal(detectBuys(mkTx({ wallet: KW, stable: { mint: USDT, amount: 25_000_000n } }), KW).length, 1);
+  assert.equal(detectBuys(mkTx({ wallet: KW, stable: { mint: USDT, amount: 25_000_000n } }), KW).length, 0);
   assert.equal(detectBuys(mkTx({ wallet: KW, stable: { mint: USDC, amount: 19_990_000n } }), KW).length, 0);
   assert.equal(detectBuys(mkTx({ wallet: KW, wsolOut: 200_000_000n }), KW).length, 1);
   assert.equal(detectBuys(mkTx({ wallet: KW, wsolOut: 50_000_000n }), KW).length, 0);
@@ -190,27 +191,47 @@ test("a bet on a wallet that had already bought before the round opened is refun
   assert.equal(escrow.balance(B), 1000e6, "sole winner gets the stake back");
 });
 
-/* ---------- 4. bet limits ---------- */
+/* ---------- 4. bet amounts ---------- */
 
-test("a single bet, a wallet's total in a round, and a wallet's share of the pool are all capped", () => {
+test("a bet must be a whole number of tokens greater than 0, and cannot exceed the wallet's balance", () => {
   const { db, escrow } = setup();
-  assert.throws(() => placeBet(db, escrow, A, MINT, k1, config.maxBet + 1), /Bets are/);
-  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 9), /Bets are/);
-  /* the first 500 tokens in an empty round is fine; past the floor one wallet may not hold more than 40% of the pool */
+  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 0), /greater than 0/);
+  assert.throws(() => placeBet(db, escrow, A, MINT, k1, -1), /greater than 0/);
+  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 0.4), /greater than 0/);
+  placeBet(db, escrow, A, MINT, k1, 9);
   placeBet(db, escrow, A, MINT, k1, 500);
-  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 10), /at most 40%/);
-  placeBet(db, escrow, B, MINT, k2, 400);
-  placeBet(db, escrow, C, MINT, k3, 400); /* pool 1300, A holds 38% */
-  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 100), /at most 40%/, "600 of 1400 is 43%");
-  placeBet(db, escrow, A, MINT, k1, 10); /* 510 of 1310 is 38.9% */
-  /* the per wallet cap per round */
-  const old = config.maxWalletRound; config.maxWalletRound = 600;
-  try { assert.throws(() => placeBet(db, escrow, B, MINT, k2, 250), /at most 600/); } finally { config.maxWalletRound = old; }
-  /* money for refused bets never moved */
-  assert.equal(escrow.balance(A), 1000e6 - 510e6);
+  placeBet(db, escrow, A, MINT, k1, 10);
+  assert.equal(escrow.balance(A), 1000e6 - 519e6);
+  assert.throws(() => placeBet(db, escrow, A, MINT, k1, 482), /Not enough/);
 });
 
-test("the caps are per round: a new round starts every wallet from zero", () => {
+test("a USD stake is converted at the live $wpm price when the bet is placed", async () => {
+  const { db, escrow } = setup();
+  const prev = config.wpmMint;
+  const mint = "So11111111111111111111111111111111111111112";
+  config.wpmMint = mint;
+  resetPriceCache();
+  setPriceFetch(async (url) => {
+    if (String(url).includes("api.jup.ag/price/v3")) {
+      return new Response(JSON.stringify({ [mint]: { usdPrice: 0.05 } }), { status: 200 });
+    }
+    throw new Error("unexpected " + url);
+  });
+  try {
+    const wpm = await resolveBetWpm({ usd: 25 });
+    assert.equal(wpm, 500);
+    placeBet(db, escrow, A, MINT, k1, wpm);
+    assert.equal(myBets(db, A)[0].amount, 500);
+    assert.equal(escrow.balance(A), 500e6);
+    await assert.rejects(() => resolveBetWpm({ usd: 0 }), /greater than 0/);
+  } finally {
+    setPriceFetch(null);
+    config.wpmMint = prev;
+    resetPriceCache();
+  }
+});
+
+test("a new round starts every wallet from zero", () => {
   const { db, escrow } = setup();
   placeBet(db, escrow, A, MINT, k1, 500);
   backdate(db, Date.now() - 120_000);
@@ -328,7 +349,7 @@ test("a long random mix of bets, settlements, ties and closes across two connect
             if (settleRound(db, e, MINT, wins)) settled++;
           }
         } else if (rnd(6) === 0) closeMarket(db, e, MINT, "fuzz");
-      } catch (err) { assert.match(String(err), /Not enough|closed|already bought|at most|Bets are/); }
+      } catch (err) { assert.match(String(err), /Not enough|closed|already bought|greater than 0|not in play/); }
       assert.equal(money(db), total, `step ${i}`);
     }
     assert.ok(settled >= 1);

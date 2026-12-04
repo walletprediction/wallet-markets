@@ -10,13 +10,13 @@ import { associatedTokenAddress } from "./lib/pda.ts";
 import { timingSafeEqual } from "node:crypto";
 import { issueNonce, verifySignIn, sessionWallet, endSession } from "./auth.ts";
 import { KOLS, KOL_BY_ID, laneLabel } from "./kols.ts";
-import { getMarket, openMarkets, listMarkets, marketDetail, myBets, portfolio, placeBet, currentRound, toUnits, quoteBet, recentPaid, recentBuys, buyCounts, roundResult, fromUnits } from "./markets/service.ts";
+import { getMarket, openMarkets, listMarkets, marketDetail, myBets, portfolio, placeBet, saneBetAmount, usdToWpmAmount, resolveBetWpm, currentRound, toUnits, quoteBet, recentPaid, recentBuys, buyCounts, roundResult, fromUnits } from "./markets/service.ts";
 import { Rpc } from "./watcher/rpc.ts";
 import { Watcher } from "./watcher/watcher.ts";
 import { ensureEligible } from "./gate/wallets.ts";
 import { setMeta } from "./db.ts";
 import { ingestOnce } from "./feed/ingest.ts";
-import { cachedWpmPrice, cachedWpmPriceAt, getWpmPriceUsd } from "./feed/price.ts";
+import { cachedWpmPrice, cachedWpmPriceAt, getWpmPriceUsd, wpmForUsd } from "./feed/price.ts";
 import { inactiveKolIds, coinFeedHint } from "./db/queries.ts";
 import { isSolanaAddress } from "./lib/base58.ts";
 import { safeImageUrl } from "./lib/text.ts";
@@ -38,10 +38,10 @@ const TYPES: Record<string, string> = {
 export function publicConfig() {
   const pub: Record<string, unknown> = {
     ...site, feeBps: config.feeBps, feePct: config.feeBps / 100, feeSplitBps: config.feeSplitBps,
-    escrowMode: escrow.mode, wpmMint: config.wpmMint || null, minBet: config.minBet, maxBet: config.maxBet,
+    escrowMode: escrow.mode, wpmMint: config.wpmMint || null,
     marketWindowHours: config.marketWindowHours,
-    betCutoffSeconds: config.betCutoffSeconds, maxWalletRound: config.maxWalletRound, maxWalletSharePct: Math.round(config.maxWalletShare * 100),
-    shareCapFloor: config.shareCapFloor, minWalletAgeDays: config.gate.minWalletAgeDays, reviewAbove: config.review.winAbove, minBuySol: config.minBuy.lamports / 1e9, minBuyStable: config.minBuy.stableUnits / 1e6, maxRounds: config.maxRoundsPerMarket,
+    betCutoffSeconds: config.betCutoffSeconds,
+    minWalletAgeDays: config.gate.minWalletAgeDays, reviewAbove: config.review.winAbove, minBuySol: config.minBuy.lamports / 1e9, minBuyStable: config.minBuy.stableUnits / 1e6, maxRounds: config.maxRoundsPerMarket,
     minMcapUsd: config.feed.minMcapUsd, maxKeepAgeHours: Math.round(config.feed.maxKeepAgeMin / 60),
     wpmPriceUsd: cachedWpmPrice(), wpmPriceAt: cachedWpmPriceAt(),
   };
@@ -139,7 +139,13 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   if (M === "GET" && p === "/api/config") { await getWpmPriceUsd(); return send(res, 200, publicConfig()); }
   if (M === "GET" && p === "/api/price") {
     const priceUsd = await getWpmPriceUsd();
-    return send(res, 200, { mint: config.wpmMint || null, priceUsd, at: cachedWpmPriceAt() });
+    const usd = Number(url.searchParams.get("usd"));
+    const out: Record<string, unknown> = { mint: config.wpmMint || null, priceUsd, at: cachedWpmPriceAt() };
+    if (Number.isFinite(usd) && usd > 0) {
+      out.usd = usd;
+      out.wpm = wpmForUsd(usd, priceUsd);
+    }
+    return send(res, 200, out);
   }
   if (M === "GET" && p === "/api/kols") { const seen = buyCounts(db); const off = inactiveKolIds(db); return send(res, 200, KOLS.filter((k) => !off.has(k.id)).map((k) => ({ ...k, lane: laneLabel(k.lane), buysSeen: seen.get(k.id) ?? 0 }))); }
   if (M === "GET" && p === "/api/health") return send(res, 200, { ok: true });
@@ -167,16 +173,20 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     /* on chain wallet check first (cached), then placeBet, which only trusts the stored verdict */
     await ensureEligible(db, gateRpc(), wallet);
     if (real && chain) { limit(req, 40, 60_000, "w:" + wallet); return send(res, 200, await realBet(db, real, chain, wallet, m[1], b)); }
-    return send(res, 200, placeBet(db, escrow, wallet, m[1], String(b.kol ?? ""), Number(b.amount)));
+    const wpm = await resolveBetWpm(b);
+    return send(res, 200, placeBet(db, escrow, wallet, m[1], String(b.kol ?? ""), wpm));
   }
   if (real && chain && M === "GET" && (m = p.match(/^\/api\/markets\/([1-9A-HJ-NP-Za-km-z]{32,44})\/bet-tx$/))) {
     limit(req, 20);
     if (!wallet) throw new HttpError(401, "Connect your wallet first.");
-    const kol = url.searchParams.get("kol") ?? "", amount = Number(url.searchParams.get("amount"));
+    const kol = url.searchParams.get("kol") ?? "";
     const r = currentRound(db, m[1]);
-    if (!r || !KOL_BY_ID.has(kol) || !Number.isInteger(amount) || amount < config.minBet || amount > config.maxBet) throw new HttpError(400, "Bad bet.");
-    const t = await buildBetTx(real, chain, wallet, m[1], r.number, kol, toUnits(amount));
-    return send(res, 200, { tx: Buffer.from(t.tx).toString("base64"), memo: t.memo, round: r.number, lastValidBlockHeight: t.lastValidBlockHeight });
+    if (!r || !KOL_BY_ID.has(kol)) throw new HttpError(400, "Bad bet.");
+    const usdQ = url.searchParams.get("usd");
+    const conv = usdQ != null && usdQ !== "" ? await usdToWpmAmount(Number(usdQ)) : null;
+    const amt = conv ? conv.wpm : saneBetAmount(Number(url.searchParams.get("amount")));
+    const t = await buildBetTx(real, chain, wallet, m[1], r.number, kol, toUnits(amt));
+    return send(res, 200, { tx: Buffer.from(t.tx).toString("base64"), memo: t.memo, round: r.number, amount: amt, usd: conv ? Number(usdQ) : undefined, priceUsd: conv ? conv.priceUsd : undefined, lastValidBlockHeight: t.lastValidBlockHeight });
   }
   if (M === "GET" && p === "/api/ops/pot") {
     limit(req, 20);

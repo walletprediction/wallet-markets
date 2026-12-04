@@ -407,10 +407,10 @@ body[data-view="market"].bet-off { padding-bottom: 180px; }
 .amt:focus-within { border-color: var(--accent); }
 .amt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .amt .k { font-size: 14px; color: var(--mute); }
-.amt .f { display: flex; align-items: baseline; gap: 6px; }
-.amt input { width: 140px; text-align: right; font-weight: var(--w-display); font-size: 32px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.amt .u { font-weight: 600; font-size: 14px; color: var(--mute); }
-.amt .usd { align-self: flex-end; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.amt .f { display: flex; align-items: baseline; justify-content: flex-end; gap: 2px; }
+.amt .u { font-weight: var(--w-display); font-size: 32px; letter-spacing: -0.02em; color: var(--text); }
+.amt input { width: 120px; text-align: left; font-weight: var(--w-display); font-size: 32px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.amt .usd { align-self: flex-end; margin-top: 4px; font-size: 14px; color: var(--mute); white-space: nowrap; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .quick button { min-height: 36px; border-radius: 8px; background: var(--s2); border: 1px solid var(--line); text-align: center; font-weight: 600; font-size: 14px; color: var(--mute); transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .quick button:hover { color: var(--text); }

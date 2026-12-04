@@ -124,3 +124,10 @@ export function wpmWithUsd(amount: number, priceUsd: number | null, compact = fa
   const u = aboutUsd(amount, priceUsd);
   return u ? `${body} (${u})` : body;
 }
+
+/* whole $wpm tokens for a USD stake at a live price. null if the inputs are unusable, 0 if it would be under 1 token. */
+export function wpmForUsd(usd: number, priceUsd: number | null): number | null {
+  if (!Number.isFinite(usd) || usd <= 0 || priceUsd == null || !Number.isFinite(priceUsd) || priceUsd <= 0) return null;
+  const n = Math.floor(usd / priceUsd);
+  return n >= 1 ? n : 0;
+}

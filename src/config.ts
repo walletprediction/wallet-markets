@@ -78,7 +78,7 @@ export const config = {
   marketWindowHours: num("MARKET_WINDOW_HOURS", 24),
   /* a coin stops being a market after this many settled rounds, so slots keep turning over */
   maxRoundsPerMarket: num("MAX_ROUNDS_PER_MARKET", 8),
-  /* a buy only counts when the wallet paid at least this much: 0.1 SOL (or WSOL) or 20 USDC/USDT */
+  /* a buy only counts when the wallet paid at least this much: 0.1 SOL (or WSOL) or 20 USDC */
   minBuy: { lamports: num("MIN_BUY_LAMPORTS", 100_000_000), stableUnits: num("MIN_BUY_STABLE_UNITS", 20_000_000) },
   /* bets placed within this many seconds before the settling buy's block time are refunded (nobody can snipe a buy they saw land) */
   betCutoffSeconds: num("BET_CUTOFF_SECONDS", 30),
@@ -105,12 +105,6 @@ export const config = {
   wpmDecimals: num("WPM_DECIMALS", 6),
   escrowWallet: env("ESCROW_WALLET", ""),
   demoStartBalance: num("DEMO_START_BALANCE", 1000),
-  minBet: num("MIN_BET", 10),
-  maxBet: num("MAX_BET", 2500),
-  /* most one wallet can stake in one round, and the most of a round's pool one wallet may hold once its stake passes the floor */
-  maxWalletRound: num("MAX_WALLET_PER_ROUND", 5000),
-  maxWalletShare: num("MAX_WALLET_SHARE", 0.4),
-  shareCapFloor: num("SHARE_CAP_FLOOR", 500),
   /* who may bet. full: not a listed wallet, not blocked, old enough, and not funded from a listed wallet within a few hops
      (checked on chain before the first bet and cached). static: only the listed wallets and the block list. off: tests only. */
   gate: {

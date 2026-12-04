@@ -64,9 +64,9 @@ const pub = {
   ...site,
   feeBps: 200, feePct: 2,
   feeSplitBps: { team: 6000, buybacks: 2000, winnersPot: 1000, marketing: 1000 },
-  escrowMode: "closed", wpmMint: null, minBet: 10, maxBet: 2500, marketWindowHours: 24,
-  betCutoffSeconds: 30, maxWalletRound: 5000, maxWalletSharePct: 40,
-  shareCapFloor: 500, minWalletAgeDays: 7, reviewAbove: 1500, minBuySol: 0.1, minBuyStable: 20,
+  escrowMode: "closed", wpmMint: null, marketWindowHours: 24,
+  betCutoffSeconds: 30,
+  minWalletAgeDays: 7, reviewAbove: 1500, minBuySol: 0.1, minBuyStable: 20,
   maxRounds: 8, minMcapUsd: 20000, maxKeepAgeHours: 24, wpmPriceUsd: null, wpmPriceAt: null,
 };
 /* the live config (mode, mint, price) comes from the API at page load so a flip never needs a frontend rebuild; the defaults above are the fallback */

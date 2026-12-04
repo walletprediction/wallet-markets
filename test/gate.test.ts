@@ -186,13 +186,11 @@ function money(db: DB) {
 }
 function round(db: DB, escrow: DemoEscrow, bets: { w: string; kol: string; amt: number; ago?: number }[], buyAgo = 0) {
   config.gate.mode = "off";
-  const floor = config.shareCapFloor; config.shareCapFloor = 1e12; /* these tests are about review, the share cap has its own tests */
   createMarket(db, { mint: MINT, symbol: "Warren", name: "Warren", graduatedAt: Date.now() - 3600_000, openedAt: Date.now() - 3600_000, source: "test" });
   for (const b of bets) {
     placeBet(db, escrow, b.w, MINT, b.kol, b.amt);
     db.prepare("update bets set placed_at = ? where id = (select max(id) from bets)").run(Date.now() - (b.ago ?? 3000_000));
   }
-  config.shareCapFloor = floor;
   const total = money(db);
   const res = settleRound(db, escrow, MINT, { kol: k1, signature: "buy1", slot: 100, blockTime: Date.now() - buyAgo });
   config.gate.mode = "full";

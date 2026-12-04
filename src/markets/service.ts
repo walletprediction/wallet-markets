@@ -13,6 +13,7 @@
   only to that wallet.
 */
 import { saneCap } from "../feed/graduated.ts";
+import { getWpmPriceUsd, wpmForUsd } from "../feed/price.ts";
 import { dexUrl } from "../feed/criteria.ts";
 import { bigEnough } from "../watcher/parse.ts";
 import type { DB } from "../db.ts";
@@ -224,7 +225,7 @@ export function marketDetail(db: DB, id: string, wallet?: string | null) {
     pool: fromUnits(r.pool), paid: fromUnits(r.winnings), voidReason: r.void_reason,
   }));
   const alsoIn = buyers.filter((b) => b.round_id === null).map((b) => ({ kol: kolView(b.kol), at: b.block_time, solscan: solscan(b.signature) }));
-  return { ...summary, limits: { minBet: config.minBet, maxBet: config.maxBet, maxWalletRound: config.maxWalletRound, maxWalletShare: config.maxWalletShare, shareCapFloor: config.shareCapFloor, cutoffSeconds: config.betCutoffSeconds, maxRounds: config.maxRoundsPerMarket }, poolTotal: fromUnits(totalPool(p)), outcomes: outs, history, historyKols: top, activity, myBets: mine, rounds, alsoIn, feeBps: config.feeBps, voidReason: m.void_reason };
+  return { ...summary, limits: { cutoffSeconds: config.betCutoffSeconds, maxRounds: config.maxRoundsPerMarket }, poolTotal: fromUnits(totalPool(p)), outcomes: outs, history, historyKols: top, activity, myBets: mine, rounds, alsoIn, feeBps: config.feeBps, voidReason: m.void_reason };
 }
 
 /* the result of one finished round, with the caller's own bets on it */
@@ -251,13 +252,33 @@ export function quoteBet(db: DB, id: string, kol: string, amountWpm: number) {
   return { stake: fromUnits(q.stake), winnings: fromUnits(q.winnings), fee: fromUnits(q.fee), payout: fromUnits(q.payout), share: q.share, feeBps: config.feeBps, round: r.number };
 }
 
+export function saneBetAmount(amountWpm: number): number {
+  if (!Number.isFinite(amountWpm) || amountWpm < 1) {
+    throw new HttpError(400, "Bet a whole number of tokens greater than 0.");
+  }
+  return Math.floor(amountWpm);
+}
+
+export async function usdToWpmAmount(usd: number): Promise<{ wpm: number; priceUsd: number }> {
+  if (!Number.isFinite(usd) || usd <= 0) throw new HttpError(400, "Bet a dollar amount greater than 0.");
+  if (!config.wpmMint) throw new HttpError(409, "A $wpm price is not available until launch.");
+  const priceUsd = await getWpmPriceUsd();
+  if (priceUsd == null) throw new HttpError(409, "A live $wpm price is not available right now.");
+  const wpm = wpmForUsd(usd, priceUsd);
+  if (wpm == null || wpm < 1) throw new HttpError(400, "That dollar amount is less than 1 $wpm at the current price.");
+  return { wpm, priceUsd };
+}
+
+export async function resolveBetWpm(body: { usd?: unknown; amount?: unknown }): Promise<number> {
+  if (body.usd != null && body.usd !== "") return (await usdToWpmAmount(Number(body.usd))).wpm;
+  return saneBetAmount(Number(body.amount));
+}
+
+
 export function placeBet(db: DB, escrow: Escrow, wallet: string, id: string, kol: string, amountWpm: number) {
   if (typeof kol !== "string" || !KOL_BY_ID.has(kol)) throw new HttpError(400, "Unknown wallet.");
   if (!isSolanaAddress(wallet)) throw new HttpError(400, "That is not a Solana address.");
-  if (!Number.isFinite(amountWpm) || amountWpm < config.minBet || amountWpm > config.maxBet) {
-    throw new HttpError(400, `Bets are ${config.minBet} to ${config.maxBet.toLocaleString("en-US")} tokens.`);
-  }
-  const amount = toUnits(Math.floor(amountWpm));
+  const amount = toUnits(saneBetAmount(amountWpm));
   return tx(db, () => {
     assertMayBet(db, wallet); /* listed wallets, the block list, and the stored on chain verdict (see gate/wallets.ts) */
     if (q.inactiveKolIds(db).has(kol)) throw new HttpError(409, "That wallet is not in play right now.");
@@ -269,17 +290,11 @@ export function placeBet(db: DB, escrow: Escrow, wallet: string, id: string, kol
     if (db.prepare("select 1 from market_buyers where market_id = ? and kol = ?").get(id, kol)) {
       throw new HttpError(409, `${KOL_BY_ID.get(kol)!.name} already bought this coin. Pick a wallet that has not.`);
     }
-    /* limits on insiders and whales: a cap per wallet per round, and a cap on one wallet's share of the pool */
-    const row = db.prepare("select coalesce(sum(case when wallet = ? then amount else 0 end), 0) mine, coalesce(sum(amount), 0) total from bets where round_id = ?").get(wallet, round.id) as { mine: number; total: number };
-    const mineAfter = row.mine + amount, totalAfter = row.total + amount;
+    /* a temporary cap on the whole round while real betting is new, not a per wallet limit */
+    const row = db.prepare("select coalesce(sum(amount), 0) total from bets where round_id = ?").get(round.id) as { total: number };
+    const totalAfter = row.total + amount;
     if (config.maxRoundPool > 0 && totalAfter > toUnits(config.maxRoundPool)) {
       throw new HttpError(409, `This round's pool is capped at ${config.maxRoundPool.toLocaleString("en-US")} tokens while real betting is new. Try the next round.`);
-    }
-    if (mineAfter > toUnits(config.maxWalletRound)) {
-      throw new HttpError(400, `One wallet can stake at most ${config.maxWalletRound.toLocaleString("en-US")} tokens in a round. You have ${Math.floor(fromUnits(row.mine)).toLocaleString("en-US")} tokens in this one.`);
-    }
-    if (mineAfter > toUnits(config.shareCapFloor) && mineAfter > totalAfter * config.maxWalletShare) {
-      throw new HttpError(409, `One wallet can hold at most ${Math.round(config.maxWalletShare * 100)}% of a round's pool once it is past ${config.shareCapFloor.toLocaleString("en-US")} tokens. Stake less, or wait for more bets.`);
     }
     escrow.ensureAccount(wallet);
     const r = db.prepare("insert into bets(market_id, round_id, wallet, kol, amount, placed_at) values (?, ?, ?, ?, ?, ?)").run(id, round.id, wallet, kol, amount, now);
