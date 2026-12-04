@@ -24,7 +24,7 @@
   function usdOf(n) { var p = px(); return p == null ? "" : formatUsd(n * p); }
   function about(n) { var u = usdOf(n); return u ? "about " + u : ""; }
   function tokenUnit() {
-    var t = String((CFG && CFG.ticker) || "wpd").replace(/^\$/, "");
+    var t = String((CFG && CFG.ticker) || "wpm").replace(/^\$/, "");
     return "$" + t;
   }
   function money(n, compact) {
@@ -63,7 +63,9 @@
   function agoShort(t) { var s = Math.max(1, Math.round((Date.now() - t) / 1000)); if (s < 60) return s + "s\u00a0ago"; var m = Math.round(s / 60); if (m < 60) return m + "m\u00a0ago"; var h = Math.round(m / 60); return h < 48 ? h + "h\u00a0ago" : Math.round(h / 24) + "d\u00a0ago"; }
   function left(t) { var m = Math.max(0, Math.round((t - Date.now()) / 60000)); if (m < 60) return m + " min left"; var h = Math.floor(m / 60); return h + "h " + (m % 60) + "m left"; }
   function sym(s) { return "$" + esc(s); }
-  function av(k, cls) { return '<img class="av ' + (cls || "") + '" src="/' + esc(k.pfp) + '" alt="' + esc(k.name) + '" loading="lazy">'; }
+  function initial(s) { var c = String(s || "").replace(/^\$/, "").trim().charAt(0); return c ? c.toUpperCase() : "?"; }
+  function av(k, cls) { return '<img class="av ' + (cls || "") + '" src="/' + esc(k.pfp) + '" alt="" data-fb="' + esc(initial(k.name)) + '" loading="lazy" decoding="async">'; }
+  function coinImg(m, size, cls) { return '<img class="ck' + (cls ? " " + cls : "") + '" src="' + esc(m.image) + '" alt="" data-fb="' + esc(initial(m.symbol)) + '" loading="lazy" decoding="async" width="' + size + '" height="' + size + '">'; }
   function notWpm(m) { var t = String(m.symbol || "").replace(/^\$/, "").toUpperCase(); return t !== "WPM" && t !== "WPD"; }
   function toast(msg) {
     var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
@@ -154,22 +156,26 @@
   function cardHtml(m) {
     var live = m.volume > 0;
     var rows = m.top.map(function (o) {
-      return '<div class="orow" data-pick="' + o.kol.id + '">' + av(o.kol) + '<div class="mid"><span class="nm">' + esc(o.kol.name) + '</span><span class="bar" aria-hidden="true"><i data-w="' + (live ? pct(o.pct) : 0) + '"></i></span></div><span class="pc' + (live ? "" : " idle") + '">' + (live ? pct(o.pct) + "%" : "open") + '</span></div>';
+      return '<div class="orow' + (live ? "" : " idle") + '" data-pick="' + esc(o.kol.id) + '">' + av(o.kol) + '<div class="mid"><span class="nm">' + esc(o.kol.name) + '</span>' + (live ? '<span class="bar" aria-hidden="true"><i data-w="' + pct(o.pct) + '"></i></span>' : "") + '</div>' + (live ? '<span class="pc">' + pct(o.pct) + '<i>%</i></span>' : "") + '</div>';
     }).join("");
-    var stats = m.mcapUsd ? usd(m.mcapUsd) + " mcap" + (m.liqUsd ? "<b>" + usd(m.liqUsd) + " liquidity</b>" : "") : (m.liqUsd ? usd(m.liqUsd) + " liquidity" : "");
-    var foot = '<span>' + (live ? money(m.volume, true) + " volume" : stats) + '</span><span>' + (m.lastBuy ? esc(m.lastBuy.kol.name) + " bought " + agoShort(m.lastBuy.at) : "Graduated " + ago(m.graduatedAt)) + '</span>';
-    var sub = live ? "Round " + m.round.number : "Round " + m.round.number + ", no bets yet";
-    return '<button class="card hl" data-m="' + esc(m.id) + '"><div class="card-head"><img class="ck" src="' + esc(m.image) + '" alt="' + sym(m.symbol) + '" loading="lazy" width="40" height="40"><div class="card-t"><div class="card-q">Who buys ' + sym(m.symbol) + ' next?</div><div class="card-round">' + sub + '</div></div></div><div class="rows">' + rows + '</div><div class="card-foot">' + foot + '</div></button>';
+    var stat = live ? '<b>' + money(m.volume, true) + '</b> volume' : (m.mcapUsd ? '<b>' + usd(m.mcapUsd) + '</b> market cap' : (m.liqUsd ? '<b>' + usd(m.liqUsd) + '</b> liquidity' : ""));
+    var foot = '<span class="cf-stat">' + stat + '</span><span class="cf-when">' + (m.lastBuy ? esc(m.lastBuy.kol.name) + " bought " + agoShort(m.lastBuy.at) : "Graduated " + agoShort(m.graduatedAt)) + '</span>';
+    var sub = "Round " + m.round.number + (live ? ", " + m.bettors + (m.bettors === 1 ? " bettor" : " bettors") : ", no bets yet");
+    return '<button class="card hl" type="button" data-m="' + esc(m.id) + '" aria-label="Who buys ' + sym(m.symbol) + ' next, round ' + m.round.number + '"><div class="card-head">' + coinImg(m, 40) + '<div class="card-t"><div class="card-q">Who buys <span class="tk">' + sym(m.symbol) + '</span> next?</div><div class="card-round">' + sub + '</div></div></div><div class="rows">' + rows + '</div><div class="card-foot">' + foot + '</div></button>';
+  }
+  function skCards(n) {
+    var one = '<div class="card hl sk" aria-hidden="true"><div class="sk-head"><i class="sk-c"></i><div><i class="sk-l w70"></i><i class="sk-l w40"></i></div></div><div class="sk-rows"><i class="sk-r"></i><i class="sk-r"></i><i class="sk-r"></i></div><i class="sk-l w55 sk-foot"></i></div>';
+    return new Array(n + 1).join(one);
   }
   async function loadList() {
     var grid = $("grid");
-    if (!st.markets.length) grid.innerHTML = '<div class="card hl sk"></div><div class="card hl sk"></div><div class="card hl sk"></div>';
+    if (!st.markets.length) grid.innerHTML = skCards(6);
     try {
       st.markets = (await api("/api/markets?sort=" + st.sort + "&q=" + encodeURIComponent(st.q))).filter(notWpm);
       grid.innerHTML = st.markets.length ? st.markets.map(cardHtml).join("") :
-        (st.q ? '<div class="empty"><b>No coin matches that.</b>Try a ticker or a KOL name.</div>' : '<div class="empty"><b>No open markets right now.</b>A market opens as soon as the next coin graduates. This page updates on its own.</div>');
+        (st.q ? '<div class="empty"><b>Nothing matches that.</b>Search by ticker, coin name or KOL.</div>' : '<div class="empty"><b>No open markets right now.</b>A market opens as soon as the next coin graduates. This page updates on its own.</div>');
       fillBars();
-    } catch (e) { st.markets = []; grid.innerHTML = '<div class="empty"><b>Markets open soon.</b>The board fills once the first fresh coin is live. This page updates on its own.</div>'; }
+    } catch (e) { st.markets = []; grid.innerHTML = '<div class="empty"><b>Markets did not load.</b>The board refreshes on its own every 15 seconds.</div>'; }
     loadFeeds();
     loadBuys();
   }
@@ -178,7 +184,7 @@
     try {
       var paid = await api("/api/paid");
       if (paid.length) html += '<div class="paid"><h3>Just settled</h3>' + paid.map(function (p) {
-        return '<a class="pr" href="#/market/' + esc(p.marketId) + '">' + av(p.kol) + '<div class="tx"><b>' + esc(p.kol.name) + '</b> bought ' + sym(p.symbol) + ', round ' + p.round + '</div><div class="got">' + (p.paid > 0 ? money(p.paid, true) + " paid" : "settled") + '</div></a>';
+        return '<a class="pr" href="#/market/' + esc(p.marketId) + '">' + av(p.kol) + '<div class="tx"><b>' + esc(p.kol.name) + '</b> bought ' + sym(p.symbol) + ', round ' + p.round + '</div><div class="got">' + (p.paid > 0 ? money(p.paid, true) + " paid" : '<span class="mute">Settled</span>') + '</div></a>';
       }).join("") + '</div>';
     } catch (e) { /* no feed until the API answers */ }
     host.innerHTML = html; host.hidden = !html;
@@ -194,9 +200,9 @@
     return "";
   }
   function buysHtml(list) {
-    if (!list.length) return '<p class="buys-empty">No tracked buys yet</p>';
+    if (!list.length) return '<p class="buys-empty">No buys from the watched wallets yet. They show up here within seconds of landing on chain.</p>';
     return '<ul class="buys-list">' + list.map(function (b) {
-      var coinInner = '<img class="ck" src="' + esc(b.image) + '" alt="" width="20" height="20" loading="lazy">' + sym(b.symbol);
+      var coinInner = coinImg(b, 20) + '<span class="tk">' + sym(b.symbol) + '</span>';
       var href = b.open && b.marketId ? "#/market/" + b.marketId : (b.coinUrl || b.proof || "");
       var ext = href && href.charAt(0) !== "#";
       var coin = href
@@ -309,13 +315,13 @@
     if (!rows.childElementCount) {
       rows.innerHTML = SAMPLE.map(function (row, i) {
         var k = sampleKol(row);
-        return '<div class="orow">' + av(k) + '<div class="nm">' + esc(k.name) + '</div><div class="pc">' + share[i] + '<span>%</span></div><span class="exbtn" aria-disabled="true">Example</span></div>';
+        return '<div class="orow">' + av(k) + '<div class="nm">' + esc(k.name) + '</div><div class="pc">' + share[i] + '<span>%</span></div></div>';
       }).join("");
     } else {
       /* pfps can arrive after the first paint, once the wallet list loads */
       rows.querySelectorAll("img.av").forEach(function (img, i) {
         var k = sampleKol(SAMPLE[i]);
-        if (img.getAttribute("src") !== "/" + k.pfp) { img.setAttribute("src", "/" + k.pfp); img.setAttribute("alt", k.name); }
+        if (img.getAttribute("src") !== "/" + k.pfp) { img.setAttribute("src", "/" + k.pfp); img.setAttribute("data-fb", initial(k.name)); }
       });
     }
     samplePaintPcts(sampleLatest());
@@ -359,7 +365,6 @@
       out += '<line x1="0" x2="' + w + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="1" shape-rendering="crispEdges"/>';
       out += '<text x="' + (W - 2) + '" y="' + (y + 3) + '" text-anchor="end">' + Math.round(ymax * g / 4) + '%</text>';
     }
-    out += '<text class="plot-label" x="0" y="12">Example</text>';
     out += '<defs><clipPath id="sample-clip"><rect x="0" y="' + (padT - 2) + '" width="' + w + '" height="' + (h + 8) + '"/></clipPath></defs>';
     out += '<g clip-path="url(#sample-clip)">';
     colors.forEach(function (c, i) {
@@ -414,10 +419,10 @@
   }
 
   var land = { kols: null, pick: null };
-  function shortAddr(w) { return w.slice(0, 4) + "..." + w.slice(-4); }
+  function shortAddr(w) { return trunc(w); }
   function whoHtml(k) {
     var seen = k.buysSeen > 0 ? k.buysSeen + (k.buysSeen === 1 ? " buy" : " buys") + " seen so far" : "No buys seen yet";
-    return '<img class="av" src="/' + esc(k.pfp) + '" alt="" width="56" height="56"><div class="who-t"><b>' + esc(k.name) + '</b><span>@' + esc(k.handle) + ' on ' + esc(k.lane) + '</span><span>' + seen + '</span></div><a class="who-l" href="https://solscan.io/account/' + esc(k.wallet) + '" target="_blank" rel="noopener">' + shortAddr(k.wallet) + '</a>';
+    return '<img class="av" src="/' + esc(k.pfp) + '" alt="" data-fb="' + esc(initial(k.name)) + '" width="56" height="56"><div class="who-t"><b>' + esc(k.name) + '</b><span>@' + esc(k.handle) + ' on ' + esc(k.lane) + '</span><span>' + seen + '</span></div><a class="who-l" aria-label="' + esc(k.name) + ' wallet on Solscan" href="https://solscan.io/account/' + esc(k.wallet) + '" target="_blank" rel="noopener">' + shortAddr(k.wallet) + '</a>';
   }
   function pickFace(id) {
     land.pick = id;
@@ -430,7 +435,7 @@
     var kc = $("kol-count"); if (kc) kc.textContent = ks.length;
     var k = ks.filter(function (x) { return x.id === land.pick; })[0] || ks[0];
     paintExample();
-    wall.innerHTML = '<p class="wall-t">Watching ' + ks.length + ' wallets. Tap a face.</p>' +
+    wall.innerHTML = '<p class="wall-t">Watching ' + ks.length + ' wallets</p>' +
       '<div class="faces-grid" role="list">' + ks.map(function (x) {
         return '<button class="face' + (x.id === k.id ? " on" : "") + '" type="button" role="listitem" data-k="' + esc(x.id) + '" aria-label="' + esc(x.name) + '">' + av(x) + '</button>';
       }).join("") + '</div><div class="who-card">' + whoHtml(k) + '</div>';
@@ -446,10 +451,10 @@
     try {
       var ms = (await api("/api/markets?sort=new")).filter(notWpm);
       st.markets = ms;
-      $("land-live").textContent = ms.length ? ms.length + (ms.length === 1 ? " fresh coin is open right now. " : " fresh coins are open right now. ") + "Every one is at least $" + fmt(CFG.minMcapUsd || 20000) + " market cap." : "";
+      $("land-live").textContent = ms.length ? ms.length + (ms.length === 1 ? " market open now, every coin above $" : " markets open now, every coin above $") + fmt(CFG.minMcapUsd || 20000) + " market cap." : "";
       $("rail").hidden = !ms.length;
       $("rail-row").innerHTML = ms.slice(0, 5).map(function (m) {
-        return '<a class="rc" href="#/market/' + esc(m.id) + '"><img class="ck" src="' + esc(m.image) + '" alt="" loading="lazy" width="48" height="48"><div class="rc-t"><b>' + sym(m.symbol) + '</b><span>' + (m.mcapUsd ? usd(m.mcapUsd) + " market cap" : "Graduated " + ago(m.graduatedAt)) + '</span></div></a>';
+        return '<a class="rc" href="#/market/' + esc(m.id) + '">' + coinImg(m, 48) + '<div class="rc-t"><b>' + sym(m.symbol) + '</b><span>' + (m.mcapUsd ? usd(m.mcapUsd) + " market cap" : "Graduated " + ago(m.graduatedAt)) + '</span></div></a>';
       }).join("");
     } catch (e) { $("rail").hidden = true; $("land-live").textContent = ""; }
     loadBuys();
@@ -459,8 +464,12 @@
   /* a coin image that fails to load is asked for once more, then the server's own fallback shows */
   document.addEventListener("error", function (e) {
     var im = e.target;
-    if (!(im instanceof HTMLImageElement) || !im.classList.contains("ck") || im.dataset.retry) return;
-    im.dataset.retry = "1"; setTimeout(function () { im.src = im.src.split("?")[0] + "?r=" + Date.now(); }, 1500);
+    if (!(im instanceof HTMLImageElement) || !im.hasAttribute("data-fb")) return;
+    if (im.classList.contains("ck") && !im.dataset.retry) { im.dataset.retry = "1"; setTimeout(function () { im.src = im.src.split("?")[0] + "?r=" + Date.now(); }, 1500); return; }
+    var fb = document.createElement("span");
+    fb.className = im.className + " fb"; if (im.id) fb.id = im.id; fb.setAttribute("aria-hidden", "true"); fb.textContent = im.getAttribute("data-fb") || "?";
+    var w = im.getAttribute("width"); if (w) { fb.style.width = w + "px"; fb.style.height = w + "px"; }
+    im.replaceWith(fb);
   }, true);
   $("grid").addEventListener("click", function (e) {
     var c = e.target.closest(".card"); if (!c || c.classList.contains("sk")) return;
@@ -479,7 +488,7 @@
 
   /* ---------- chart ---------- */
   function COL() {
-    return document.documentElement.getAttribute("data-theme") === "light" ? ["#3D5EF0", "#0B1228", "#5C6884"] : ["#4C6FFF", "#FFFFFF", "#8A98B8"];
+    return document.documentElement.getAttribute("data-theme") === "light" ? ["#3D5EF0", "#0B1228", "#5C6884"] : ["#4C6FFF", "#EEF1FA", "#8A98B8"];
   }
   var RANGE = { "1H": 3600e3, "6H": 6 * 3600e3, "1D": 24 * 3600e3, "All": Infinity };
   function drawChart() {
@@ -548,26 +557,28 @@
     var d = st.detail; if (!d) return;
     var pk = pickable();
     if (!st.pick || !pk.some(function (o) { return o.kol.id === st.pick; })) st.pick = (pk[0] || d.outcomes[0]).kol.id;
-    document.title = "$" + d.symbol + " | Wallet Prediction Market";
+    document.title = "$" + d.symbol + " | wallet prediction market";
     $("m-tkr").textContent = "$" + d.symbol;
-    var ck = $("m-ck"); ck.src = d.image; ck.alt = "$" + d.symbol;
+    var ck = $("m-ck");
+    if (ck.tagName !== "IMG") { var ni = document.createElement("img"); ni.className = "ck"; ni.id = "m-ck"; ck.replaceWith(ni); ck = ni; }
+    if (ck.getAttribute("src") !== d.image) { ck.setAttribute("data-fb", initial(d.symbol)); ck.alt = ""; ck.src = d.image; }
     $("m-gt").textContent = "Graduated " + ago(d.graduatedAt); $("m-gs").textContent = "";
-    $("m-q2").innerHTML = $("m-q").innerHTML = "Who buys " + sym(d.symbol) + " next?";
+    $("m-q2").innerHTML = $("m-q").innerHTML = 'Who buys <span class="tk">' + sym(d.symbol) + "</span> next?";
     var open = d.status === "open", empty = open && d.poolTotal === 0;
-    $("m-meta").innerHTML = '<span><b>Round ' + d.round.number + '</b></span><span><b>' + (d.volume > 0 ? money(d.volume, true) : money(0)) + '</b> volume</span><span class="gr">Graduated ' + ago(d.graduatedAt) + '</span>' + (d.mcapUsd ? '<span>' + usd(d.mcapUsd) + ' mcap</span>' : "") + (d.alreadyIn ? '<span>' + d.alreadyIn + ' of ' + d.listed + ' already in</span>' : "");
+    $("m-meta").innerHTML = '<span><b>Round ' + d.round.number + '</b></span><span><b>' + (d.volume > 0 ? money(d.volume, true) : money(0)) + '</b> volume</span><span class="gr">Graduated ' + agoShort(d.graduatedAt) + '</span>' + (d.mcapUsd ? '<span><b>' + usd(d.mcapUsd) + '</b> market cap</span>' : "") + (d.alreadyIn ? '<span><b>' + d.alreadyIn + ' of ' + d.listed + '</b> already in</span>' : "");
     var s = "";
     if (!open) s = '<div class="status-line"><span>' + esc(d.closeReason || "This market is closed.") + '</span></div>';
     else s = '<div class="status-line"><span>Round ' + d.round.number + ' is open, <b>' + left(d.closesAt) + '</b>. ' + d.bettors + (d.bettors === 1 ? " bettor" : " bettors") + ' so far.</span></div>';
     $("m-status").innerHTML = s;
     $("chart-sec").hidden = false;
     $("outs").classList.toggle("empty", empty);
-    $("legend").innerHTML = d.top.slice(0, 3).map(function (o, i) { return '<span class="lg"><i style="background:' + COL()[i] + '"></i>' + esc(o.kol.name) + ' <b>' + (empty ? "open" : pct(o.pct) + "%") + '</b></span>'; }).join("");
+    $("legend").innerHTML = d.top.slice(0, 3).map(function (o, i) { return '<span class="lg"><i style="background:' + COL()[i] + '"></i>' + esc(o.kol.name) + (empty ? "" : ' <b>' + pct(o.pct) + "%</b>") + '</span>'; }).join("");
     var live = pk, already = d.outcomes.filter(function (o) { return o.in; });
     var list = st.showAll ? live : live.slice(0, 8);
     if (!st.showAll && list.every(function (o) { return o.kol.id !== st.pick; })) list = list.concat([outcome(st.pick)]);
     $("outs").innerHTML = list.map(function (o) {
       var k = o.kol, cls = (k.id === st.pick ? " on" : "");
-      return '<div class="out' + cls + '" data-pick="' + esc(k.id) + '" role="button" tabindex="0" aria-pressed="' + (k.id === st.pick) + '">' + av(k) + '<div class="who"><div class="n">' + esc(k.name) + '</div><div class="l">' + esc(k.lane) + '<span class="wm">' + trunc(k.wallet) + '</span></div><span class="bar" aria-hidden="true"><i data-w="' + (empty ? 0 : pct(o.pct)) + '"></i></span></div><div class="w">' + trunc(k.wallet) + '</div>' + (empty ? '<div class="pc idle">open</div>' : '<div class="pc">' + pct(o.pct) + '<i>%</i></div>') + (open ? '<span class="buy' + (k.id === st.pick ? " on" : "") + '">Buy</span>' : '') + '</div>';
+      return '<div class="out' + cls + '" data-pick="' + esc(k.id) + '" role="button" tabindex="0" aria-pressed="' + (k.id === st.pick) + '">' + av(k) + '<div class="who"><div class="n">' + esc(k.name) + '</div><div class="l">' + esc(k.lane) + '<span class="wm">' + trunc(k.wallet) + '</span></div><span class="bar" aria-hidden="true"><i data-w="' + (empty ? 0 : pct(o.pct)) + '"></i></span></div><div class="w">' + trunc(k.wallet) + '</div>' + (empty ? '<div class="pc idle">No bets</div>' : '<div class="pc">' + pct(o.pct) + '<i>%</i></div>') + (open ? '<span class="buy' + (k.id === st.pick ? " on" : "") + '">Buy</span>' : '') + '</div>';
     }).join("") + (live.length > 8 ? '<button class="more" type="button" id="more">' + (st.showAll ? "Show top 8" : "Show all " + live.length + " wallets") + '</button>' : "") +
     already.map(function (o) {
       var k = o.kol;
@@ -603,9 +614,8 @@
       '<p>If you call the next buy right, you get paid. Bets on the other wallets lose their stake. ' + tokenUnit() + ' keeps a ' + CFG.feePct + '% fee on winnings. Bets placed in the last ' + CFG.betCutoffSeconds + ' seconds before the buy, or after it, are refunded.</p>' +
       '<p>If no listed wallet buys within ' + CFG.marketWindowHours + ' hours of a round opening, that round is refunded and the market closes. It also closes after ' + CFG.maxRounds + ' rounds, or when the coin stops trading.</p>';
     $("acts").innerHTML = d.activity.length ? d.activity.map(function (a) {
-      var hue = ["#2B4BD8", "#1F8F78", "#B8572B", "#7A4FD1", "#B08A1F"][a.wallet.charCodeAt(0) % 5];
-      return '<div class="act"><div class="ck" style="background:' + hue + '">' + esc(a.wallet.charAt(0)) + '</div><div class="tx"><b>' + trunc(a.wallet) + '</b> bet ' + money(a.amount) + ' on ' + esc(a.kol.name) + '</div><div class="ago">' + agoShort(a.at) + '</div></div>';
-    }).join("") : '<div class="act"><div class="tx">No bets in round ' + d.round.number + ' yet. Be the first.</div></div>';
+      return '<div class="act"><div class="ck fb">' + esc(a.wallet.charAt(0)) + '</div><div class="tx"><b>' + trunc(a.wallet) + '</b> bet ' + money(a.amount) + ' on ' + esc(a.kol.name) + '</div><div class="ago">' + agoShort(a.at) + '</div></div>';
+    }).join("") : '<div class="act"><div class="tx">No bets in round ' + d.round.number + ' yet.</div></div>';
     renderBet(); drawChart(); requestAnimationFrame(drawChart); fillBars();
     var more = $("more"); if (more) more.addEventListener("click", function () { st.showAll = !st.showAll; renderMarket(); });
   }
@@ -680,10 +690,12 @@
       st.detail = await api("/api/markets/" + id);
       if (st.view === "won") st.result = await api("/api/markets/" + id + "/result" + (st.round ? "?round=" + st.round : ""));
       if (!keep) st.showAll = false;
+      document.body.classList.remove("m-loading");
       renderMarket();
       if (st.view === "won") renderWon();
     } catch (e) {
-      $("m-q").textContent = $("m-q2").textContent = e.offline ? "Markets open soon." : (e.status === 404 ? "This market does not exist." : "Market did not load.");
+      $("m-q").textContent = $("m-q2").textContent = e.offline ? "Markets are offline for a moment." : (e.status === 404 ? "This market is gone." : "This market did not load.");
+      document.body.classList.remove("m-loading");
     }
   }
 
@@ -747,7 +759,7 @@
       label = b.status;
       small = "";
     }
-    return '<a class="bl" href="' + href + '"><img class="ck" src="' + esc(b.image) + '" alt="" loading="lazy"><div class="tx"><b>' + esc(b.kol.name) + '</b> to buy ' + sym(b.symbol) + ' next<br>Round ' + b.round + ', ' + agoShort(b.placedAt) + (b.status === "open" ? ", " + money(b.amount) + " staked" : "") + '</div><div class="st ' + esc(b.status) + '">' + label + (small ? '<small>' + small + '</small>' : "") + '</div></a>';
+    return '<a class="bl" href="' + href + '">' + coinImg(b, 40) + '<div class="tx"><b>' + esc(b.kol.name) + '</b> to buy ' + sym(b.symbol) + ' next<br>Round ' + b.round + ', ' + agoShort(b.placedAt) + (b.status === "open" ? ", " + money(b.amount) + " staked" : "") + '</div><div class="st ' + esc(b.status) + '">' + label + (small ? '<small>' + small + '</small>' : "") + '</div></a>';
   }
   async function loadRules() {
     if (!land.kols) {
@@ -759,9 +771,9 @@
     var sub = $("port-sub"), connect = $("port-connect"), body = $("port-body");
     var sum = $("port-sum"), openH = $("port-open-h"), openBox = $("port-open");
     var settledH = $("port-settled-h"), settledBox = $("port-settled"), empty = $("port-empty");
-    document.title = "Portfolio | Wallet Prediction Market";
+    document.title = "Portfolio | wallet prediction market";
     if (!st.me || !st.me.wallet) {
-      sub.textContent = "Connect your wallet to see your $wpd, open bets, and PnL.";
+      sub.textContent = "Connect your wallet to see your " + tokenUnit() + " balance, open bets and PnL.";
       connect.hidden = false;
       body.hidden = true;
       return;
@@ -773,7 +785,7 @@
       paintMe();
       var open = p.open || [], settled = p.settled || [];
       var any = open.length + settled.length;
-      sub.textContent = any ? "" : "Your $wpd and bets will show up here.";
+      sub.textContent = any ? "" : "Your " + tokenUnit() + " balance and bets show up here once you place one.";
       body.hidden = false;
       var rows = "";
       if (p.balance != null) rows += '<div class="row"><span class="k">Balance</span><span class="v">' + fmt(p.balance) + ' ' + tokenUnit() + '<small>' + usdLine(p.balance) + '</small></span></div>';
@@ -809,9 +821,12 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { bars.forEach(function (el) { el.style.width = el.getAttribute("data-w") + "%"; }); }); });
   }
   function route() {
+    var lost = !/^\/(index\.html)?$/.test(location.pathname);
+    if (lost && location.hash && location.hash !== "#") { location.replace("/" + location.hash); return; }
     var h = location.hash || "#/", mm = h.match(/^#\/market\/([1-9A-HJ-NP-Za-km-z]{32,44})(\/result(?:\/(\d+))?)?/);
     var prev = st.view;
-    if (mm) { st.view = mm[2] ? "won" : "market"; st.round = mm[3] ? Number(mm[3]) : null; if (st.m !== mm[1]) { st.detail = null; st.m = mm[1]; } }
+    if (lost) st.view = "lost";
+    else if (mm) { st.view = mm[2] ? "won" : "market"; st.round = mm[3] ? Number(mm[3]) : null; if (st.m !== mm[1]) { st.detail = null; st.m = mm[1]; } }
     else if (h === "#/bets") { location.replace("#/portfolio"); return; }
     else if (h === "#/portfolio") st.view = "portfolio";
     else if (h === "#/rules" || h === "#how") st.view = "rules";
@@ -820,9 +835,11 @@
     document.body.dataset.view = st.view;
     all(".tabs .tab").forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-tab") === (st.view === "home" ? "list" : st.view)); });
     all(".nav-link").forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-nav") === st.view); });
-    if (st.view === "home") { document.title = "Wallet Prediction Market"; loadHome(); }
-    else if (st.view === "list") { document.title = "Open Markets | Wallet Prediction Market"; loadList(); }
-    else if (st.view === "rules") { document.title = "Rules | Wallet Prediction Market"; loadRules(); }
+    document.body.classList.toggle("m-loading", (st.view === "market" || st.view === "won") && !st.detail);
+    if (st.view === "lost") { document.title = "Page not found | wallet prediction market"; }
+    else if (st.view === "home") { document.title = "wallet prediction market"; loadHome(); }
+    else if (st.view === "list") { document.title = "Open markets | wallet prediction market"; loadList(); }
+    else if (st.view === "rules") { document.title = "Rules | wallet prediction market"; loadRules(); }
     else if (st.view === "portfolio") loadPortfolio();
     else loadMarket(st.m);
     if (prev !== st.view || (st.view !== "list" && st.view !== "rules")) window.scrollTo(0, 0);

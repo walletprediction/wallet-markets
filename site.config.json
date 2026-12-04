@@ -1,7 +1,7 @@
 {
-  "name": "Wallet Prediction Market",
-  "short": "wpd",
-  "ticker": "wpd",
+  "name": "wallet prediction market",
+  "short": "wpm",
+  "ticker": "wpm",
   "domain": "walletpredictionmarket.com",
   "xHandle": "WalletPredict",
   "xUrl": "https://x.com/WalletPredict",
