@@ -8,7 +8,7 @@ import { isSolanaAddress } from "../src/lib/base58.ts";
 
 const mint = process.argv[2] ?? "";
 if (!isSolanaAddress(mint)) { console.error("usage: flip-real.ts <mint>"); process.exit(1); }
-const POT = "fYJ3ozKsS7fkrg4ufR53gV848pHabRCBBaDXN54GNyk";
+const POT = "hTgWSXnTNcKyyriTdm4VvBd8h1JFTXPkPoS2QaJJPnW";
 const rpc = new Rpc(config.rpcUrl, 3), chain = new RpcChain(rpc);
 const mi = await chain.mintInfo(mint);
 if (!mi) { console.error("mint not found on this RPC (not launched yet?)"); process.exit(2); }
