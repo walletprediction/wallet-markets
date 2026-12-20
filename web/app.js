@@ -660,9 +660,9 @@
     $("bet").classList.toggle("closed", !open);
     var empty = open && d.poolTotal === 0;
     $("bet-sel").innerHTML = av(k) + '<div class="t"><div class="n">' + esc(k.name) + '</div><div class="l">to buy ' + sym(d.symbol) + ' next</div></div>' + (empty ? "" : '<div class="od">' + pct(o.pct) + '<i>%</i></div>');
-    var bs = $("bet-state"); if (bs) bs.textContent = !open ? "Closed" : (CFG.escrowMode === "closed" ? "Opens at launch" : "Round " + d.round.number);
+    var bs = $("bet-state"); if (bs) bs.textContent = !open ? "Closed" : "Round " + d.round.number;
     $("i-odds").textContent = empty ? "No bets yet" : pct(o.pct) + "%";
-    $("i-win").innerHTML = q.whole ? "The whole pool" : fmt(q.net) + ' <i>' + tokenUnit() + '</i>';
+    $("i-win").innerHTML = q.whole ? "The whole pool" : fmt(q.net) + ' <i>' + tokenUnit() + '</i>'; $("i-win").classList.toggle("whole", !!q.whole);
     paintPrice();
     var note = $("bet-note");
     note.hidden = !open;
@@ -676,7 +676,7 @@
     } else {
       var soon = CFG.escrowMode === "closed";
       cta.disabled = st.busy || soon;
-      if (soon) { $("c1").textContent = "Betting opens at launch"; $("c2").textContent = "Round " + d.round.number; } else {
+      if (soon) { $("c1").textContent = "Betting opens at launch"; $("c2").textContent = ""; } else {
       $("c1").textContent = st.busy ? "Placing bet" : (st.me && st.me.wallet ? "Bet " + usdLabel(st.usd) + " on " + k.name : "Connect wallet to bet");
       $("c2").textContent = "Round " + d.round.number + (q.whole ? ", you would take the whole pool" : ", to win " + money(q.net)); }
     }
