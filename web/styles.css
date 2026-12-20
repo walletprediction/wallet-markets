@@ -104,7 +104,7 @@ body { padding-bottom: 88px; }
 .nav { display: none; }
 .lockup { display: flex; align-items: center; gap: 10px; }
 .lockup a { display: block; }
-.logo { display: block; height: 28px; width: auto; }
+.logo { display: block; height: 28px; width: auto; overflow: visible; flex-shrink: 0; }
 .bname { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
 .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; background: var(--s1); border: 1px solid var(--line); color: var(--mute); transition: border-color var(--t-fast) var(--ease); }
 .search:focus-within { border-color: var(--accent); }
@@ -625,3 +625,112 @@ a.bl:hover { background: var(--s1); }
   .won-card { flex-direction: column; min-height: calc(100vh - 56px); padding: 32px 0 24px; }
 }
 @media (min-width: 900px) { .foot .legal { flex: 0 0 100%; max-width: none; padding-right: 30%; } }
+
+
+/* ---------- polish layer: same structure, crisper surfaces ----------
+   Hairlines split into two weights: an edge for surfaces and a softer divider for rows inside them.
+   Everything stays on the navy family, the one blue accent, and Archivo. Still no shadows, blur or gradients. */
+:root {
+  --edge: rgba(196, 208, 240, 0.11);
+  --edge-hover: rgba(196, 208, 240, 0.20);
+  --divide: rgba(196, 208, 240, 0.065);
+  --accent-edge: rgba(76, 111, 255, 0.38);
+}
+html[data-theme="light"] {
+  --edge: rgba(17, 25, 48, 0.10);
+  --edge-hover: rgba(17, 25, 48, 0.20);
+  --divide: rgba(17, 25, 48, 0.07);
+  --accent-edge: rgba(61, 94, 240, 0.40);
+}
+body { font-feature-settings: "ss01" 0; letter-spacing: -0.003em; }
+h1, h2, h3, .display { text-wrap: balance; }
+
+/* header */
+.search { height: 38px; border-radius: 9px; border-color: var(--edge); }
+.search:hover { border-color: var(--edge-hover); }
+.search:focus-within { border-color: var(--accent-edge); background: var(--s1); }
+.nav-link, .theme { font-weight: 560; letter-spacing: -0.005em; }
+.nav-link.on { background: var(--s1); outline: 1px solid var(--divide); outline-offset: -1px; }
+.cn { height: 38px; line-height: 38px; border-radius: 9px; font-weight: 600; letter-spacing: -0.005em; }
+.cn.on { line-height: 36px; border-color: var(--edge); }
+.bal { height: 38px; border-radius: 9px; border-color: var(--edge); }
+.cats { border-bottom-color: var(--divide); }
+.cats button { font-weight: 560; }
+.cats button.on::after { height: 1.5px; background: var(--accent); }
+
+/* buttons */
+.go, .go-alt { height: 46px; border-radius: 10px; font-size: 15px; letter-spacing: -0.005em; }
+.go-alt { border-color: var(--edge-hover); }
+.go-alt:hover { border-color: var(--edge-hover); background: var(--s2); }
+.go:active, .go-alt:active { transform: scale(0.985); }
+
+/* hero */
+.land h1 { letter-spacing: -0.04em; }
+.land-copy .nm { font-size: 14px; color: var(--dim); letter-spacing: 0; }
+.land .how { color: var(--how); }
+.land-stats { gap: 20px 0; }
+.land-stats div { padding: 0 28px; border-left: 1px solid var(--edge); }
+.land-stats div:first-child { padding-left: 0; border-left: 0; }
+.land-stats dd { font-size: 26px; letter-spacing: -0.025em; }
+.land-stats dt { margin-top: 8px; font-size: 13px; color: var(--dim); }
+.sample-card { border-color: var(--edge); }
+.sample-head .ck { outline: 1px solid var(--edge); outline-offset: -1px; }
+.sample-q { letter-spacing: -0.03em; }
+.sample-sub { font-size: 13px; color: var(--dim); }
+.sample-card .orow + .orow { border-top-color: var(--divide); }
+.sample-card .orow .nm { font-size: 15px; }
+.sample-card .orow .pc { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+/* sections */
+.sec-head { margin-bottom: 18px; }
+.sec-head h2 { letter-spacing: -0.025em; }
+.sec-sub { font-size: 13px; color: var(--dim); }
+.sec-link { font-size: 13px; }
+
+/* market cards */
+.card { border-color: var(--edge); transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.card:hover { background: var(--s1); border-color: var(--edge-hover); }
+.card-head .ck { outline: 1px solid var(--edge); outline-offset: -1px; }
+.card-q { font-size: 15px; letter-spacing: -0.015em; }
+.orow + .orow { border-top-color: var(--divide); }
+.orow { border-radius: 6px; }
+.orow .nm { font-size: 13.5px; }
+.orow .sub { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.buy { height: 26px; min-width: 50px; border-radius: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.005em; outline: 1px solid var(--accent-soft-2); outline-offset: -1px; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), outline-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+.orow:hover .buy, .buy:hover { outline-color: var(--accent); }
+.buy:active { transform: scale(0.96); }
+.buy.off, .orow:hover .buy.off { outline-color: var(--divide); }
+.card-foot { border-top-color: var(--divide); font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.card-foot b { font-weight: 600; }
+.cf-sol { color: var(--mute); }
+
+/* list page */
+.list-head h1 { letter-spacing: -0.035em; }
+.explainer { color: var(--dim); }
+.paid, .empty, .rules { border-color: var(--edge); }
+.paid h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--dim); }
+.paid .pr + .pr, .rules p + p, .act + .act { border-top-color: var(--divide); }
+
+/* tracked buys */
+.buys-head h2 { letter-spacing: -0.02em; }
+.trow { border-top-color: var(--divide); padding: 11px 0; }
+.trow-who { font-size: 13.5px; }
+.trow-sz { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* watched wallets */
+.wt { border-color: var(--edge); }
+.wt:hover { background: var(--s1); border-color: var(--edge-hover); }
+.wt-t b { font-size: 15px; letter-spacing: -0.01em; }
+.wt-n b { letter-spacing: -0.03em; }
+.wt-n span, .wt-t span { color: var(--dim); }
+.more-w { border-color: var(--edge); font-size: 13px; }
+.more-w:hover { border-color: var(--edge-hover); }
+
+/* market page and slip */
+.bet, .sheet { border-color: var(--edge); }
+
+/* footer */
+.foot { border-top-color: var(--divide); }
+@media (max-width: 899px) {
+  .land-stats div { padding: 0 18px; }
+}

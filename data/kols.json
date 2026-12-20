@@ -264,6 +264,22 @@
       "lane": "fomo",
       "wallet": "61urmYCKco3dTAcp4dhgbmY6ZXyAdUB9X3FintHFc3Sr",
       "pfp": "pfps/hotlneblng_.jpg"
+    },
+    {
+      "id": "sernimazaki",
+      "name": "nimazaki",
+      "handle": "sernimazaki",
+      "lane": "pump",
+      "wallet": "8ZMLeKMVAY5qyKW4tCCpDiD8D2GsYcEkXV497zLWDN5s",
+      "pfp": "pfps/sernimazaki.jpg"
+    },
+    {
+      "id": "dimitridoteth",
+      "name": "dimi",
+      "handle": "DimitriDotEth",
+      "lane": "pump",
+      "wallet": "82m59BvGrbCSKUXhuqdNXP7pSnYQEasLhWCek7zsbXpT",
+      "pfp": "pfps/DimitriDotEth.jpg"
     }
   ]
 }
