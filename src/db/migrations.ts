@@ -427,6 +427,13 @@ function m8Custody(db: DB) {
   `);
 }
 
+/* 9. buy counts start over. Every stored buy is cleared, so each watched wallet counts from zero from this deploy on.
+   Watch cursors and token account balances stay, so the watcher only reads new transactions and old buys are not read back. */
+function m9ResetBuys(db: DB) {
+  db.exec("delete from seen_buys");
+  db.prepare("insert into meta(k, v) values ('buys_reset_at', ?) on conflict(k) do update set v = excluded.v").run(JSON.stringify(Date.now()));
+}
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "baseline schema and rounds", up: m1Baseline },
   { version: 2, name: "settlement guards, ties, minimum buy size", up: m2Guards },
@@ -436,6 +443,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 6, name: "drop wallets removed from the watch list", up: m6DropRemovedKols },
   { version: 7, name: "tracked buy quality snapshot for off-board coins", up: m7BuySnapshot },
   { version: 8, name: "custodial deposits and payouts", up: m8Custody },
+  { version: 9, name: "reset tracked buy counts", up: m9ResetBuys },
 ];
 export const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
 

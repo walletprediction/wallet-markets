@@ -734,3 +734,129 @@ h1, h2, h3, .display { text-wrap: balance; }
 @media (max-width: 899px) {
   .land-stats div { padding: 0 18px; }
 }
+
+
+/* ---------- polish layer 2: lifted surfaces, lit top edges, firmer states ----------
+   Surfaces sit one step above the page and catch a brighter hairline on their top edge, so cards read as raised
+   without shadows. Same structure, same navy family, same single blue. */
+:root {
+  --lift: #141A29;
+  --lift-2: #1A2134;
+  --spec: rgba(214, 224, 255, 0.17);
+  --spec-hover: rgba(214, 224, 255, 0.26);
+  --row-hover: rgba(196, 208, 240, 0.045);
+  --pill: rgba(196, 208, 240, 0.07);
+}
+html[data-theme="light"] {
+  --lift: #FFFFFF;
+  --lift-2: #F7F8FC;
+  --spec: rgba(17, 25, 48, 0.05);
+  --spec-hover: rgba(17, 25, 48, 0.12);
+  --row-hover: rgba(17, 25, 48, 0.035);
+  --pill: rgba(17, 25, 48, 0.05);
+}
+
+/* shared raised surface */
+.card, .wt, .sample-card, .paid, .bet, .won-card, .rules, .empty, .more-w {
+  background: var(--lift); border: 1px solid var(--edge); border-top-color: var(--spec);
+}
+.card, .wt { transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-move) var(--ease); }
+.card:hover, .wt:hover { background: var(--lift-2); border-color: var(--edge-hover); border-top-color: var(--spec-hover); transform: translateY(-2px); }
+.card:active { transform: translateY(0); }
+
+/* header */
+.nav { border-bottom: 1px solid transparent; }
+.bname { font-weight: 640; letter-spacing: -0.02em; }
+.cn { border-top: 1px solid rgba(255, 255, 255, 0.22); line-height: 37px; }
+.cn:hover { transform: translateY(-1px); }
+
+/* hero */
+.land h1 { letter-spacing: -0.045em; }
+.land h1 em { letter-spacing: -0.045em; }
+.land-copy .nm { font-weight: 600; font-size: 12px; letter-spacing: 0.02em; color: var(--dim); }
+.land-stats dd { font-size: 30px; letter-spacing: -0.035em; }
+.land-stats dt { font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
+.go { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.go:hover { transform: translateY(-1px); }
+.go-alt { background: var(--lift); border-top-color: var(--spec-hover); }
+.go-alt:hover { background: var(--lift-2); transform: translateY(-1px); }
+.sample-card { border-radius: 18px; }
+.sample-chart { border-color: var(--divide) !important; }
+.sample-q { font-size: 26px; letter-spacing: -0.035em; }
+
+/* section heads */
+.sec-head h2 { font-size: 26px; letter-spacing: -0.035em; }
+.sec-link { padding: 6px 10px; margin-right: -10px; border-radius: 8px; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.sec-link:hover { background: var(--pill); }
+
+/* market cards */
+.card { padding: 16px 18px 14px; border-radius: 14px; }
+.card-head .ck { width: 42px; height: 42px; border-radius: 11px; }
+.card-head { grid-template-columns: 42px minmax(0, 1fr) auto; }
+.card-q { font-size: 15.5px; font-weight: 640; letter-spacing: -0.02em; }
+.card .rows { margin-top: 14px; }
+.card .orow { margin: 0 -8px; padding: 0 8px; border-radius: 8px; transition: background var(--t-fast) var(--ease); }
+.card .orow + .orow { border-top-color: transparent; }
+.card .orow:hover { background: var(--row-hover); }
+.orow .nm { font-weight: 600; }
+.buy { height: 28px; min-width: 54px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-weight: 640; }
+.orow:hover .buy, .buy:hover { background: var(--accent); color: var(--on-accent); outline-color: var(--accent); }
+.card-foot { padding-top: 12px; gap: 10px; }
+.card-foot b { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--pill); font-weight: 640; }
+.cf-sol { padding: 2px 0; }
+.cf-sol:hover { color: var(--accent-text); }
+
+/* watched wallets */
+.wt { padding: 14px 16px; border-radius: 14px; }
+.wt-n b { font-size: 26px; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.wt-n span { font-size: 11px; letter-spacing: 0.02em; }
+.more-w { height: 46px; border-radius: 12px; }
+.more-w:hover { background: var(--lift-2); color: var(--text); }
+
+/* list page */
+.list-head h1 { font-size: 34px; letter-spacing: -0.04em; }
+.paid { border-radius: 14px; }
+.paid h3 { text-transform: none; font-weight: 640; }
+.buys-head h2 { font-size: 21px; letter-spacing: -0.03em; }
+.trow { margin: 0 -8px; padding: 11px 8px; border-radius: 10px; border-top-color: var(--divide); transition: background var(--t-fast) var(--ease); }
+.trow:hover { background: var(--row-hover); }
+.trow-sz { font-weight: 640; }
+
+/* market detail */
+.mhead .ck { border-radius: 14px; outline: 1px solid var(--edge); outline-offset: -1px; }
+.desk-q, .mob-q { font-weight: 660; letter-spacing: -0.04em; }
+.gradtext { font-size: 13px; color: var(--dim); }
+.chart-foot { border-top-color: var(--divide); }
+.range { padding: 3px; border-radius: 9px; background: var(--lift); border: 1px solid var(--edge); }
+.range button { height: 26px; border-radius: 6px; }
+.range button.on { background: var(--lift-2); outline: 1px solid var(--edge-hover); outline-offset: -1px; }
+.outs { border-top-color: var(--divide); }
+.out { border-bottom-color: var(--divide); border-radius: 10px; transition: background var(--t-fast) var(--ease); }
+.out:hover { background: var(--row-hover); }
+.out.on { background: var(--accent-soft); }
+.out.on::before { width: 3px; border-radius: 0 2px 2px 0; }
+.out .pc { font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
+.out .buy { height: 36px; border-radius: 9px; }
+.out .buy.on, .out:hover .buy.on { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.bet { border-radius: 18px 18px 0 0; }
+.bet-k { font-size: 13px; font-weight: 640; letter-spacing: 0.01em; color: var(--dim); }
+.bet-state { padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); }
+.bet-sel .od { letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.amt { border-radius: 12px; border-color: var(--edge); background: var(--bg); }
+.amt .u, .amt input { letter-spacing: -0.035em; }
+.quick button { background: var(--lift-2); border-color: var(--edge); border-top-color: var(--spec); transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.quick button:hover { border-color: var(--edge-hover); color: var(--text); }
+.quick button.on { background: var(--accent-soft-2); border-color: var(--accent-edge); color: var(--text); }
+.info div + div { border-top: 1px solid var(--divide); }
+.info div { padding: 9px 0; }
+.btn { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+
+@media (min-width: 900px) {
+  .bet { border-radius: 18px; padding: 22px; }
+  .card { padding: 16px 18px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:hover, .wt:hover, .go:hover, .go-alt:hover, .cn:hover { transform: none; }
+}
+.btn { line-height: 47px; }
+.cn.on { border-top-color: var(--spec-hover); line-height: 36px; }
