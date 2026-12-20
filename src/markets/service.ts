@@ -106,8 +106,10 @@ function poolsFor(db: DB, roundId: number): Pools {
   return p;
 }
 
+/* a wallet taken off the list keeps its old rows (past rounds, bets). Those rows render as a former wallet, never as a live one. */
 export function kolView(id: string) {
-  const k = KOL_BY_ID.get(id)!;
+  const k = KOL_BY_ID.get(id);
+  if (!k) return { id, name: "Former wallet", handle: "", lane: "", wallet: "", pfp: "" };
   return { id: k.id, name: k.name, handle: k.handle, lane: laneLabel(k.lane), wallet: k.wallet, pfp: k.pfp };
 }
 
@@ -147,7 +149,7 @@ function outcomes(p: Pools, buyers: Buyer[], seen: Map<string, number> = new Map
 /* every wallet that won a round, each with its own proof. More than one only on a same slot tie. */
 function winnersOf(r: RoundRow & { winners?: string | null }, buyers: Buyer[]) {
   const ids = (r.winners ?? r.winner ?? "").split(",").filter(Boolean);
-  return ids.map((k) => { const b = buyers.find((x) => x.kol === k); return { kol: kolView(k), solscan: b ? solscan(b.signature) : null, at: b ? b.block_time : null }; });
+  return ids.filter((k) => KOL_BY_ID.has(k)).map((k) => { const b = buyers.find((x) => x.kol === k); return { kol: kolView(k), solscan: b ? solscan(b.signature) : null, at: b ? b.block_time : null }; });
 }
 
 export function marketSummary(db: DB, m: MarketRow, seen: Map<string, number> = buyCounts(db)) {
@@ -168,7 +170,7 @@ export function marketSummary(db: DB, m: MarketRow, seen: Map<string, number> = 
     alreadyIn: buyers.length, listed: KOLS.filter((k) => !off.has(k.id)).length,
     volume: fromUnits(totalPool(p)), bettors,
     top: outcomes(p, buyers, seen, m.id, off).filter((o) => !o.in).slice(0, 3),
-    lastBuy: last ? { kol: kolView(last.winner), round: last.number, at: last.proof_time, proof: solscan(last.proof_sig) } : null,
+    lastBuy: last && KOL_BY_ID.has(last.winner) ? { kol: kolView(last.winner), round: last.number, at: last.proof_time, proof: solscan(last.proof_sig) } : null,
     closeReason: m.status === "closed" ? m.void_reason : null,
   };
 }
@@ -288,7 +290,7 @@ export function placeBet(db: DB, escrow: Escrow, wallet: string, id: string, kol
     const round = currentRound(db, id);
     if (m.status !== "open" || !round || now >= round.closes_at) throw new HttpError(409, "This market is closed.");
     if (db.prepare("select 1 from market_buyers where market_id = ? and kol = ?").get(id, kol)) {
-      throw new HttpError(409, `${KOL_BY_ID.get(kol)!.name} already bought this coin. Pick a wallet that has not.`);
+      throw new HttpError(409, `${KOL_BY_ID.get(kol)?.name ?? "That wallet"} already bought this coin. Pick a wallet that has not.`);
     }
     /* a temporary cap on the whole round while real betting is new, not a per wallet limit */
     const row = db.prepare("select coalesce(sum(amount), 0) total from bets where round_id = ?").get(round.id) as { total: number };
@@ -562,7 +564,7 @@ export function recentPaid(db: DB, limit = 3) {
   const rows = db.prepare(`select r.market_id id, r.number, m.symbol, r.winner, r.proof_sig, r.winnings paid
     from rounds r join markets m on m.id = r.market_id where r.status = 'settled' order by r.settled_at desc limit ?`).all(limit) as
     { id: string; number: number; symbol: string; winner: string; proof_sig: string; paid: number }[];
-  return rows.map((r) => ({ marketId: r.id, round: r.number, symbol: r.symbol, kol: kolView(r.winner), paid: fromUnits(r.paid), proof: solscan(r.proof_sig) }));
+  return rows.filter((r) => KOL_BY_ID.has(r.winner)).map((r) => ({ marketId: r.id, round: r.number, symbol: r.symbol, kol: kolView(r.winner), paid: fromUnits(r.paid), proof: solscan(r.proof_sig) }));
 }
 
 /* real buys by listed wallets, newest first. A row is shown when the watcher stored a
