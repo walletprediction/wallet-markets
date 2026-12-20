@@ -545,6 +545,11 @@
       });
       var mx = 0; series.forEach(function (sr) { sr.forEach(function (pt) { if (pt[1] > mx) mx = pt[1]; }); });
       ymax = Math.min(100, Math.max(20, Math.ceil((mx + 4) / 20) * 20));
+    } else {
+      /* no bets yet: flat lines at the current odds for the wallets in the legend */
+      series = d.top.slice(0, 3).map(function (o) { var v = (o.pct || 0) * 100; return [[from, v], [now, v]]; });
+      var fm = 0; series.forEach(function (sr) { if (sr[0][1] > fm) fm = sr[0][1]; });
+      ymax = Math.min(100, Math.max(20, Math.ceil((fm + 4) / 20) * 20));
     }
     for (var g = 0; g <= 4; g++) {
       var y = Math.round(padT + h - (h * g / 4)) + 0.5;
@@ -556,22 +561,19 @@
       var t = from + span * tx / 3, xx = w * tx / 3;
       out += '<text class="xl" x="' + xx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (tx === 0 ? "start" : tx === 3 ? "end" : "middle") + '">' + clock(t) + '</text>';
     }
-    if (empty) {
-      out += '<text class="plot-note" x="' + (w / 2).toFixed(1) + '" y="' + (padT + h / 2 - 6).toFixed(1) + '" text-anchor="middle">No bets in round ' + d.round.number + ' yet</text>';
-      out += '<text class="plot-sub" x="' + (w / 2).toFixed(1) + '" y="' + (padT + h / 2 + 16).toFixed(1) + '" text-anchor="middle">Odds draw here from the first bet</text>';
-    } else {
-      series.forEach(function (sr, i) {
+    {
+      series.slice().reverse().forEach(function (sr, ri) { var i = series.length - 1 - ri;
         var dd = "", py = null;
         sr.forEach(function (pt, k) {
-          var x = (w * (pt[0] - from) / span).toFixed(1), yy = (padT + h - h * pt[1] / ymax).toFixed(1);
+          var x = (w * (pt[0] - from) / span).toFixed(1), yy = (padT + h - h * pt[1] / ymax - (empty ? (series.length - 1 - i) * 8 + 2 : 0)).toFixed(1);
           if (k === 0) dd += "M" + x + " " + yy; else dd += "L" + x + " " + py + "L" + x + " " + yy;
           py = yy;
         });
         out += '<path d="' + dd + '" fill="none" stroke="' + colors[i] + '" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>';
-        out += '<circle cx="' + w + '" cy="' + py + '" r="4" fill="' + colors[i] + '"/>';
+        out += '<circle cx="' + w + '" cy="' + py + '" r="' + (empty ? 3.5 : 4) + '" fill="' + colors[i] + '"/>';
       });
     }
-    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (empty ? "No bets yet" : "Odds over time") + '">' + out + '</svg>';
+    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Odds over time">' + out + '</svg>';
   }
   $("range").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
