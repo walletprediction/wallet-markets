@@ -256,7 +256,7 @@
     <div class="lockup"><svg class="logo" viewBox="-8 -8 521 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="wallet prediction market" focusable="false"><circle cx="151" cy="151" r="151" fill="var(--logo-disc)"/><circle cx="354" cy="151" r="151" fill="var(--logo-disc)"/><path fill="#4C6FFF" d="M252.5 39.202a151 151 0 0 1 0 223.596 151 151 0 0 1 0-223.596z"/></svg><span>%DOMAIN%</span></div>
     <nav>
       <a href="%X_URL%" rel="noopener" target="_blank">@%X_HANDLE%</a>
-      <span class="foot-ca">CA coming soon</span>
+      <button type="button" class="foot-ca" data-ca="5Q9qMsCkG7hj5ujYF4CJFEMqv8bHQYNMHsTyCWBN3Wpm" title="Copy the $wpm contract address" aria-label="Copy the $wpm contract address 5Q9qMsCkG7hj5ujYF4CJFEMqv8bHQYNMHsTyCWBN3Wpm"><span class="ca-k">CA:</span> <span class="ca-v"><span class="ca-full">5Q9qMsCkG7hj5ujYF4CJFEMqv8bHQYNMHsTyCWBN3Wpm</span><span class="ca-short" aria-hidden="true">5Q9qMs...WBN3Wpm</span></span><svg class="ca-ic ca-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="ca-ic ca-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <a href="#/rules">Rules</a>
     </nav>
     <p class="legal">The token can lose value and these markets are a game. Nothing here is financial advice and nothing is guaranteed. Only bet what you are fine losing.</p>
@@ -273,5 +273,25 @@
 <script src="/config.js"></script>
 <script src="/wallet.js"></script>
 <script src="/app.js"></script>
+<script>
+(function () {
+  var btns = document.querySelectorAll(".foot-ca[data-ca]");
+  function fallback(t) {
+    var a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", "");
+    a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(a); return ok;
+  }
+  Array.prototype.forEach.call(btns, function (b) {
+    var timer = null;
+    b.addEventListener("click", function () {
+      var ca = b.getAttribute("data-ca");
+      var done = function () { b.classList.add("copied"); clearTimeout(timer); timer = setTimeout(function () { b.classList.remove("copied"); }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ca).then(done, function () { if (fallback(ca)) done(); });
+      else if (fallback(ca)) done();
+    });
+  });
+})();
+</script>
 </body>
 </html>

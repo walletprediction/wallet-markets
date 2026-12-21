@@ -914,3 +914,20 @@ html[data-theme="light"] .range button.on { background: var(--lift); outline: 1p
   .wt .av, .wt .fb { width: 34px; height: 34px; }
   .chart { padding: 12px 12px 10px; }
 }
+
+/* footer CA */
+.foot-ca { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; transition: color var(--t-fast) var(--ease); }
+.foot-ca:hover { color: var(--text); }
+.foot-ca .ca-k { color: var(--dim); }
+.foot-ca .ca-v { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.foot-ca .ca-ic { width: 13px; height: 13px; flex: none; opacity: 0.75; }
+.foot-ca .ca-done { display: none; color: var(--accent-text); opacity: 1; }
+.foot-ca.copied .ca-copy { display: none; }
+.foot-ca.copied .ca-done { display: inline-block; }
+.foot-ca:focus-visible { outline: 2px solid var(--accent-edge); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 560px) {
+  .foot nav { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .foot-ca { font-size: 13px; gap: 5px; }
+}
+.foot-ca .ca-short { display: none; }
+@media (max-width: 560px) { .foot-ca .ca-full { display: none; } .foot-ca .ca-short { display: inline; } }
